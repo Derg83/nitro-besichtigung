@@ -181,6 +181,26 @@ input:focus,select:focus,textarea:focus{border-color:var(--p3);box-shadow:0 0 0 
 .small{font-size:12px;color:var(--mut)}
 
 .modal{position:fixed;inset:0;background:rgba(30,21,39,.45);z-index:100;display:grid;place-items:center;padding:20px}.mbox{background:#fff;border-radius:16px;padding:22px;max-width:420px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3)}.mbox p{margin:0 0 14px;font-weight:700;font-size:17px}.mbox .mb{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.dmgbtn{color:var(--red);font-weight:700;border:1.5px solid #F3C4CB;background:#FFF5F6;padding:10px 12px;border-radius:10px;font-size:14px;white-space:nowrap}
+.dmgbtn.on{background:var(--red);color:#fff;border-color:var(--red)}
+.item.hasdmg{border-left-color:var(--red)}
+.dmg{margin-top:10px;background:#FFF5F6;border:1.5px solid #F3C4CB;border-radius:12px;padding:12px 14px}
+.dmg .dh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.dmg h5{margin:0;color:var(--red);font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.dmg .dobj{font-weight:700;margin-bottom:8px}
+.dchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.dchip{padding:8px 12px;border-radius:999px;border:1.5px solid #F3C4CB;background:#fff;font-size:14px;font-weight:600;color:#8A2433}
+.dchip.on{background:var(--red);color:#fff;border-color:var(--red)}
+.drow{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+.fotos{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.foto{position:relative}.foto img{width:84px;height:84px;object-fit:cover;border-radius:8px;display:block}
+.foto button{position:absolute;top:-7px;right:-7px;background:var(--red);color:#fff;border-radius:50%;width:26px;height:26px;font-size:13px;font-weight:700}
+.addfoto{width:84px;height:84px;border:2px dashed #E9A3AE;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--red);font-weight:700;cursor:pointer;font-size:12px;text-align:center;background:#fff}
+.roomdmgs{display:flex;flex-direction:column;gap:10px;margin-bottom:10px}
+.roomdmgs .dmg{margin-top:0}
+.dt.dm th{background:var(--red)}
+.dthumbs{display:flex;gap:4px;flex-wrap:wrap}.dthumbs img{width:64px;height:64px;object-fit:cover;border-radius:4px}
+@media (max-width:820px){.drow{grid-template-columns:1fr}}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;z-index:99;font-weight:600;box-shadow:var(--sh)}
 
 @media (max-width:820px){
@@ -381,9 +401,9 @@ function newSurvey(){
 /* ===================== Berechnung ===================== */
 const iVol=it=>num(it.l)*num(it.b)*num(it.h)/1e6*num(it.qty);
 function totals(s){
-  const t={vol:0,teile:0,ab:0,auf:0,kart:0,fr:0,sw:0,per:{}};
+  const t={vol:0,teile:0,ab:0,auf:0,kart:0,fr:0,sw:0,dmg:0,per:{}};
   s.rooms.forEach(r=>{let rv=0;r.items.forEach(it=>{const q=num(it.qty),v=iVol(it);rv+=v;
-    if(it.k)t.kart+=q;else t.teile+=q; if(it.ab)t.ab+=q; if(it.auf)t.auf+=q; if(it.fr)t.fr+=q; if(it.sw)t.sw+=q;});t.per[r.id]=rv;t.vol+=rv});
+    if(it.k)t.kart+=q;else t.teile+=q; if(it.ab)t.ab+=q; if(it.auf)t.auf+=q; if(it.fr)t.fr+=q; if(it.sw)t.sw+=q; if(it.dmg)t.dmg++;});t.dmg+=(r.dmgs||[]).length;t.per[r.id]=rv;t.vol+=rv});
   return t;
 }
 function truck(v){if(v<=0)return'–';if(v<=11)return'Transporter (~12 m³)';if(v<=19)return'LKW 3,5 t (~20 m³)';if(v<=35)return'LKW 7,5 t (~35 m³)';if(v<=50)return'LKW 12 t (~50 m³)';return Math.ceil(v/35)+'× LKW 7,5 t'}
@@ -451,7 +471,8 @@ function hBar(s){
     <div class="kpi"><small>Möbel/Teile</small><b id="kTeile">0</b></div>
     <div class="kpi"><small>Kartons</small><b id="kKart">0</b></div>
     <div class="kpi"><small>Abbau</small><b id="kAb">0</b></div>
-    <div class="kpi"><small>Aufbau</small><b id="kAuf">0</b></div><div class="sep"></div>
+    <div class="kpi"><small>Aufbau</small><b id="kAuf">0</b></div>
+    <div class="kpi"><small>Schäden</small><b id="kDmg">0</b></div><div class="sep"></div>
     <div class="kpi"><small>Fahrzeug (Richtwert)</small><b id="kLkw">–</b></div>
     <div class="kpi"><small>Helfer (Richtwert)</small><b id="kHelf">–</b></div>
   </div></div>`;
@@ -460,7 +481,7 @@ let lastVol=null;
 function updBar(anim=true){
   const s=S();if(!s)return;const t=totals(s);
   const set=(id,v)=>{const e=$('#'+id);if(e)e.innerHTML=v};
-  set('kVol',fmt(t.vol)+' <em>m³</em>');set('kTeile',t.teile);set('kKart',t.kart);set('kAb',t.ab);set('kAuf',t.auf);
+  set('kVol',fmt(t.vol)+' <em>m³</em>');set('kTeile',t.teile);set('kKart',t.kart);set('kAb',t.ab);set('kAuf',t.auf);set('kDmg',t.dmg?'<span style="color:#FF8A98">⚠ '+t.dmg+'</span>':'0');
   set('kLkw',truck(t.vol));set('kHelf',helfer(t.vol,s));
   if(anim&&lastVol!==null&&Math.abs(lastVol-t.vol)>1e-9){const e=$('#kVol');if(e){e.classList.remove('pulse');void e.offsetWidth;e.classList.add('pulse')}}
   lastVol=t.vol;
@@ -498,14 +519,15 @@ function hInv(s){
   return `<div class="inv"><aside class="rooms">${rooms}<button class="addroom" data-a="toggleroom">${st.addRoom?'✕ Schließen':'+ Raum hinzufügen'}</button>${pick}</aside>
   <section class="main">
     <div class="rhead"><input id="rname" value="${esc(r.name)}" aria-label="Raumname"><span class="rv" id="roomVol">${fmt(t.per[r.id])} m³</span>
-      <button class="iconbtn" data-a="delroom" title="Raum löschen">🗑</button></div>
+      <button class="dmgbtn" data-a="addroomdmg">⚠ Schaden Raum/Gebäude</button><button class="iconbtn" data-a="delroom" title="Raum löschen">🗑</button></div>
+    ${(r.dmgs||[]).length?`<div class="roomdmgs">${r.dmgs.map(d=>hDmg(d,'room:'+d.id,'Vorschaden Raum / Gebäude')).join('')}</div>`:''}
     <div class="search"><span class="mag">🔍</span><input id="q" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Gegenstand eintippen … z. B. Schrank, Sofa, Bett" value="${esc(st.q)}"><div id="sugg"></div></div>
     <div class="quick">${qn.map(n=>`<button class="chip ${KARTON_CHIPS.includes(n)?'':'p'}" data-a="quick" data-v="${esc(n)}">+ ${esc(n)}</button>`).join('')}</div>
     <div class="items">${r.items.length?r.items.map(hItem).join(''):`<div class="hint">Noch nichts in „${esc(r.name)}“.<br>Oben eintippen oder einen Vorschlag antippen.</div>`}</div>
   </section></div>`;
 }
 function hItem(it){
-  return `<div class="item ${it.k?'k':''} ${st.flash===it.id?'flash':''}" data-item="${it.id}">
+  return `<div class="item ${it.k?'k':''} ${it.dmg?'hasdmg':''} ${st.flash===it.id?'flash':''}" data-item="${it.id}">
   <div class="irow">
     <input class="iname" data-f="name" value="${esc(it.name)}">
     <div class="qty"><button data-a="dec">−</button><input data-f="qty" inputmode="numeric" value="${esc(it.qty)}"><button data-a="inc">+</button></div>
@@ -524,8 +546,8 @@ function hItem(it){
       <button class="tg sw ${it.sw?'on':''}" data-a="tg" data-v="sw">🏋️ Schwer</button>
     </div>
     <input class="note" data-f="note" value="${esc(it.note)}" placeholder="Notiz (z. B. Glastür, Wand dübeln, Farbe …)">
-    <div style="display:flex;gap:2px"><button class="del" data-a="dup" title="Duplizieren">⧉</button><button class="del" data-a="delitem" title="Entfernen">✕</button></div>
-  </div></div>`;
+    <div style="display:flex;gap:4px;align-items:center"><button class="del" data-a="dup" title="Duplizieren">⧉</button><button class="del" data-a="delitem" title="Entfernen">✕</button><button class="dmgbtn ${it.dmg?'on':''}" data-a="itemdmg">⚠ Schaden${it.dmg?' ✓':''}</button></div>
+  </div>${it.dmg?hDmg(it.dmg,'item:'+it.id,'Vorschaden an „'+esc(it.name)+'“'):''}</div>`;
 }
 function renderSugg(){
   const box=$('#sugg');if(!box)return;const r=R();
@@ -606,6 +628,8 @@ function hProt(s){
       <div><small>Helfer (Richtwert)</small><b>${helfer(t.vol,s)}</b></div>
       <div><small>Zerbrechlich</small><b>${t.fr}</b></div><div><small>Schwer</small><b>${t.sw}</b></div>
     </div>
+    <div class="dbox" style="margin:18px 0 12px"><h4>Schadensprotokoll – festgestellte Vorschäden</h4>${(()=>{const ds=allDmgs(s);return ds.length?`<div class="small" style="margin-bottom:6px">Folgende Schäden bestanden bereits vor dem Umzug und wurden bei der Besichtigung gemeinsam mit dem Kunden festgestellt.</div>
+      <table class="dt dm"><thead><tr><th>Raum</th><th>Objekt</th><th>Schadensart</th><th>Stelle / Beschreibung</th><th>Fotos</th></tr></thead><tbody>${ds.map(x=>`<tr><td>${esc(x.raum)}</td><td><b>${esc(x.obj)}</b></td><td>${esc(x.d.arten.join(', ')||'–')}</td><td>${esc([x.d.stelle,x.d.text].filter(Boolean).join(' – ')||'–')}</td><td><div class="dthumbs">${x.d.fotos.map(f=>`<img src="${f}" alt="">`).join('')}</div></td></tr>`).join('')}</tbody></table>`:'<div>Keine Vorschäden festgestellt.</div>'})()}</div>
     ${ext.length?`<div class="dbox"><h4>Zusatzleistungen</h4><div>${ext.map(esc).join(' · ')}</div></div>`:''}
     ${s.notes?`<div class="dbox" style="margin-top:12px"><h4>Notizen</h4><div>${esc(s.notes).replace(/\n/g,'<br>')}</div></div>`:''}
     <p class="small" style="margin-top:16px">Dieses Protokoll ist die Grundlage für unser Festpreisangebot. Gegenstände, die hier nicht aufgeführt sind, können den Aufwand verändern.</p>
@@ -631,6 +655,7 @@ function textSummary(s){
   s.rooms.filter(r=>r.items.length).forEach(r=>{o+=`\n*${r.name}* (${fmt(t.per[r.id])} m³)\n`;r.items.forEach(i=>{o+=`• ${i.qty}× ${i.name}${i.l?` ${i.l}×${i.b}×${i.h}`:''}${i.ab?' [Abbau]':''}${i.auf?' [Aufbau]':''}${i.note?' – '+i.note:''}\n`})});
   o+=`\n*Gesamt: ${fmt(t.vol)} m³* · ${t.teile} Teile · ${t.kart} Kartons · Abbau ${t.ab} / Aufbau ${t.auf}\nFahrzeug: ${truck(t.vol)} · Helfer: ${helfer(t.vol,s)}`;
   const ext=Object.keys(EXT).filter(k=>s.ext[k]).map(k=>EXT[k]);if(ext.length)o+=`\nExtras: ${ext.join(', ')}`;
+  const ds=allDmgs(s);o+=ds.length?`\n\n*Vorschäden (${ds.length})*\n`+ds.map(x=>`⚠ ${x.raum} – ${x.obj}: ${x.d.arten.join(', ')}${x.d.stelle?' ('+x.d.stelle+')':''}${x.d.text?' – '+x.d.text:''}${x.d.fotos.length?' ['+x.d.fotos.length+' Foto(s)]':''}`).join('\n'):'\nVorschäden: keine';
   if(s.notes)o+=`\nNotizen: ${s.notes}`;return o;
 }
 function ask(msg,input){return new Promise(res=>{const m=document.createElement('div');m.className='modal';
@@ -639,6 +664,30 @@ function ask(msg,input){return new Promise(res=>{const m=document.createElement(
   const done=r=>{const v=i?i.value.trim():true;m.remove();res(r?(v||false):false)};
   m.onclick=e=>{const b=e.target.closest('[data-r]');if(b)done(+b.dataset.r);else if(e.target===m)done(0)}})}
 function toast(m){const e=document.createElement('div');e.className='toast';e.textContent=m;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)}
+
+
+/* ===================== Schadensprotokoll ===================== */
+const DARTEN=['Kratzer','Delle','Riss','Bruch / Glasbruch','Fleck','Abplatzung','Wackelig / locker','Teil fehlt','Wasserschaden','Sonstiges'];
+const newDmg=()=>({id:uid(),objekt:'',arten:[],stelle:'',text:'',fotos:[]});
+function hDmg(d,ref,title){
+  return `<div class="dmg" data-dmg="${ref}">
+    <div class="dh"><h5>⚠ ${title}</h5><button class="del" data-a="deldmg">✕ Schaden entfernen</button></div>
+    ${ref.startsWith('room:')?`<input data-df="objekt" value="${esc(d.objekt)}" placeholder="Was ist beschädigt? z. B. Treppenhaus-Wand, Parkett Flur, Haustür, Aufzug" style="margin-bottom:8px">`:''}
+    <div class="dchips">${DARTEN.map(a=>`<button class="dchip ${d.arten.includes(a)?'on':''}" data-a="dart" data-v="${esc(a)}">${esc(a)}</button>`).join('')}</div>
+    <div class="drow"><input data-df="stelle" value="${esc(d.stelle)}" placeholder="Stelle (z. B. linke Tür, oben)"><input data-df="text" value="${esc(d.text)}" placeholder="Beschreibung (Größe, Ausmaß, seit wann …)"></div>
+    <div class="fotos">${d.fotos.map((f,i)=>`<div class="foto"><img src="${f}" alt=""><button data-a="delfoto" data-v="${i}">✕</button></div>`).join('')}
+      ${d.fotos.length<4?`<label class="addfoto">📷<span>Foto</span><input type="file" accept="image/*" capture="environment" multiple class="hide dfile"></label>`:''}</div>
+  </div>`;
+}
+function getDmg(el){const box=el.closest('[data-dmg]');if(!box)return null;const [k,id]=box.dataset.dmg.split(':');const r=R();
+  if(k==='item'){const it=r.items.find(i=>i.id===id);return it&&{d:it.dmg,del:()=>{delete it.dmg}}}
+  const i=(r.dmgs||[]).findIndex(x=>x.id===id);return i<0?null:{d:r.dmgs[i],del:()=>r.dmgs.splice(i,1)}}
+function allDmgs(s){const out=[];s.rooms.forEach(r=>{(r.dmgs||[]).forEach(d=>out.push({raum:r.name,obj:d.objekt||'Raum / Gebäude',d}));
+  r.items.forEach(i=>{if(i.dmg)out.push({raum:r.name,obj:i.name,d:i.dmg})})});return out}
+function shrink(file){return new Promise(res=>{const u=URL.createObjectURL(file);const im=new Image();
+  im.onload=()=>{const m=900,sc=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',0.6))};
+  im.onerror=()=>{URL.revokeObjectURL(u);res(null)};im.src=u})}
 
 /* ===================== Events ===================== */
 app.addEventListener('click',e=>{
@@ -661,6 +710,11 @@ app.addEventListener('click',e=>{
     case 'dec':it.qty=Math.max(0,num(it.qty)-1);itEl.querySelector('[data-f="qty"]').value=it.qty;updItem(itEl,it);break;
     case 'tg':it[v]=!it[v];b.classList.toggle('on',it[v]);learn(it);save();updBar();break;
     case 'dup':{const c={...it,id:uid(),edited:true};r.items.splice(r.items.indexOf(it)+1,0,c);st.flash=c.id;save();renderBody()}break;
+    case 'itemdmg':if(!it.dmg){it.dmg=newDmg();save();renderBody();setTimeout(()=>{const el=document.querySelector(`[data-item="${it.id}"] .dmg`);if(el)el.scrollIntoView({behavior:'smooth',block:'center'})},50)}else{const el=itEl.querySelector('.dmg');if(el)el.scrollIntoView({behavior:'smooth',block:'center'})}break;
+    case 'addroomdmg':r.dmgs=r.dmgs||[];r.dmgs.push(newDmg());save();renderBody();setTimeout(()=>{const l=document.querySelectorAll('.roomdmgs .dmg');const el=l[l.length-1];if(el){el.scrollIntoView({behavior:'smooth',block:'center'});const i=el.querySelector('[data-df=objekt]');if(i)i.focus()}},50);break;
+    case 'dart':{const g=getDmg(b);if(!g)return;const ar=g.d.arten;const i=ar.indexOf(v);if(i<0)ar.push(v);else ar.splice(i,1);b.classList.toggle('on',i<0);save()}break;
+    case 'deldmg':{const g=getDmg(b);if(!g)return;ask('Diesen Schaden entfernen?').then(ok=>{if(ok){g.del();save();renderBody()}})}break;
+    case 'delfoto':{const g=getDmg(b);if(!g)return;g.d.fotos.splice(+v,1);save();renderBody()}break;
     case 'delitem':r.items=r.items.filter(i=>i!==it);save();renderBody();break;
     case 'print':try{window.print()}catch(err){toast('Drucken hier nicht möglich')}break;
     case 'wa':window.open('https://wa.me/?text='+encodeURIComponent(textSummary(S())),'_blank');break;
@@ -679,6 +733,7 @@ app.addEventListener('input',e=>{
   if(t.dataset.p){const s=S();setP(s,t.dataset.p,t.type==='checkbox'?t.checked:t.value);if(t.type==='checkbox')t.closest('.ck').classList.toggle('on',t.checked);
     if(t.dataset.p==='kunde.name'){const h=$('.ttl h1');if(h)h.textContent=t.value||'Neue Besichtigung'}save();updBar(false);return}
   const itEl=t.closest('[data-item]');
+  if(t.dataset.df){const g=getDmg(t);if(g){g.d[t.dataset.df]=t.value;save()}return}
   if(itEl&&t.dataset.f){const it=R().items.find(i=>i.id===itEl.dataset.item);const f=t.dataset.f;
     it[f]=['l','b','h','qty'].includes(f)?t.value.replace(/[^\d.,]/g,''):t.value;
     if(['l','b','h'].includes(f)){it.edited=true;learn(it)}
@@ -686,6 +741,8 @@ app.addEventListener('input',e=>{
 });
 app.addEventListener('change',e=>{
   const t=e.target;
+  if(t.classList.contains('dfile')&&t.files.length){const g=getDmg(t);if(!g)return;const fs=[...t.files].slice(0,4-g.d.fotos.length);
+    Promise.all(fs.map(shrink)).then(r=>{r.filter(Boolean).forEach(x=>g.d.fotos.push(x));save();renderBody()});return}
   if(t.dataset.p&&t.tagName==='SELECT'){setP(S(),t.dataset.p,t.value);save();updBar(false)}
   if(t.id==='importf'&&t.files[0]){const fr=new FileReader();fr.onload=()=>{try{const d=JSON.parse(fr.result);if(!Array.isArray(d.surveys))throw 0;
     let n=0;d.surveys.forEach(s=>{if(!db.surveys.find(x=>x.id===s.id)){db.surveys.push(s);n++}});
