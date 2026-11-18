@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2B1640">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Besichtigung">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<title>Nitro Umzug · Besichtigung</title>
+<style>
+:root{
+  --p:#2B1640;--p2:#3F2160;--p3:#5A3486;--red:#D7263D;--bg:#F3F0F7;--card:#fff;
+  --ink:#1E1527;--mut:#6E6480;--line:#E3DBEC;--soft:#F7F4FA;--ok:#1C8E62;--warn:#C77700;
+  --r:14px;--sh:0 1px 2px rgba(43,22,64,.06),0 4px 14px rgba(43,22,64,.07);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+input,select,textarea{border:1.5px solid var(--line);border-radius:10px;background:#fff;padding:10px 12px;outline:none;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--p3);box-shadow:0 0 0 3px rgba(90,52,134,.15)}
+.hide{display:none!important}
+
+/* Header */
+.top{position:sticky;top:0;z-index:30;background:var(--p);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 18px 0}
+.toprow{display:flex;align-items:center;gap:14px;min-height:52px}
+.logo{display:flex;flex-direction:column;align-items:center;line-height:1;user-select:none}
+.logo b{font-weight:900;letter-spacing:.06em;font-size:22px}
+.logo span{display:flex;align-items:center;gap:6px;font-size:9px;letter-spacing:.32em;font-weight:700;margin-top:3px}
+.logo span:before,.logo span:after{content:"";width:14px;height:2px;background:var(--red)}
+.ttl{flex:1;min-width:0}
+.ttl h1{margin:0;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttl small{opacity:.7;font-size:13px}
+.hbtn{background:rgba(255,255,255,.12);color:#fff;padding:10px 14px;border-radius:10px;font-weight:600;font-size:15px;white-space:nowrap}
+.hbtn.red{background:var(--red)}
+.tabs{display:flex;gap:4px;margin-top:8px}
+.tabs button{color:#fff;opacity:.65;padding:12px 18px;font-weight:700;border-bottom:3px solid transparent;font-size:15px}
+.tabs button.on{opacity:1;border-color:var(--red)}
+
+/* Home */
+.wrap{max-width:1100px;margin:0 auto;padding:20px 18px 140px}
+.homehead{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.homehead input{flex:1;min-width:200px}
+.btn{background:var(--p);color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;white-space:nowrap}
+.btn.red{background:var(--red)}
+.btn.ghost{background:#fff;color:var(--p);border:1.5px solid var(--line)}
+.btn.sm{padding:8px 12px;font-size:14px;border-radius:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.scard{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:16px;display:flex;flex-direction:column;gap:6px;border-top:4px solid var(--p3);cursor:pointer}
+.scard .nr{font-size:12px;color:var(--mut);font-weight:700;letter-spacing:.05em}
+.scard h3{margin:0;font-size:18px}
+.scard .rt{color:var(--mut);font-size:14px}
+.scard .row{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+.vol{font-weight:800;color:var(--p)}
+.empty{text-align:center;color:var(--mut);padding:60px 20px}
+.empty .big{font-size:56px}
+
+/* Inventar layout */
+.inv{display:grid;grid-template-columns:250px 1fr;gap:18px;max-width:1300px;margin:0 auto;padding:18px 18px 150px}
+.rooms{position:sticky;top:130px;align-self:start;display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 290px);overflow:auto}
+.room{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;background:#fff;border-radius:12px;border:1.5px solid transparent;text-align:left;box-shadow:var(--sh)}
+.room .rn{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.room .rm{font-size:12px;color:var(--mut);white-space:nowrap;text-align:right}
+.room.on{border-color:var(--p3);background:var(--p);color:#fff}
+.room.on .rm{color:#E6DAF5}
+.addroom{border:1.5px dashed var(--p3);color:var(--p3);font-weight:700;padding:12px;border-radius:12px;background:transparent}
+.roompick{display:flex;flex-wrap:wrap;gap:6px;padding:10px;background:#fff;border-radius:12px;box-shadow:var(--sh)}
+.chip{padding:8px 12px;border-radius:999px;background:var(--soft);border:1.5px solid var(--line);font-size:14px;font-weight:600;white-space:nowrap}
+.chip:active{transform:scale(.97)}
+.chip.p{background:#EFE7F8;border-color:#D9C8EC;color:var(--p2)}
+
+.main{min-width:0}
+.rhead{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.rhead input{font-size:22px;font-weight:800;border-color:transparent;background:transparent;padding:6px 8px;flex:1;min-width:0}
+.rhead input:focus{background:#fff}
+.rhead .rv{font-weight:800;color:var(--p);white-space:nowrap;font-size:18px}
+.iconbtn{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;background:#fff;box-shadow:var(--sh);font-size:18px;flex:none}
+
+.search{position:relative;margin-bottom:10px}
+.search input{font-size:19px;padding:16px 18px 16px 50px;border-radius:14px;border-width:2px;box-shadow:var(--sh)}
+.search .mag{position:absolute;left:18px;top:50%;transform:translateY(-50%);font-size:20px;opacity:.5;pointer-events:none}
+.sugg{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#fff;border-radius:14px;box-shadow:0 12px 40px rgba(43,22,64,.22);z-index:20;overflow:hidden;max-height:420px;overflow-y:auto}
+.sg{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 18px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.sg:last-child{border-bottom:0}
+.sg.on,.sg:hover{background:#F2EBFA}
+.sg b{font-weight:700}
+.sg .d{font-size:13px;color:var(--mut);white-space:nowrap}
+.sg .new{color:var(--red);font-weight:700}
+.quick{display:flex;gap:6px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+.quick::-webkit-scrollbar{display:none}
+
+/* Item cards */
+.items{display:flex;flex-direction:column;gap:10px}
+.item{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:12px 14px;border-left:5px solid var(--p3);transition:background .6s}
+.item.flash{background:#FFF4D6}
+.item.k{border-left-color:#B08A5A}
+.irow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.iname{flex:1 1 200px;min-width:160px;font-weight:700;font-size:17px;border-color:transparent;padding:6px 8px;background:transparent}
+.iname:focus{background:#fff}
+.ivol{font-weight:800;color:var(--p);min-width:86px;text-align:right;white-space:nowrap}
+.qty{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;flex:none}
+.qty button{width:42px;height:44px;font-size:22px;font-weight:700;color:var(--p);background:var(--soft)}
+.qty input{width:52px;text-align:center;border:0;border-radius:0;padding:8px 2px;font-weight:800;font-size:17px}
+.dims{display:flex;align-items:center;gap:4px;flex:none}
+.dims label{display:flex;flex-direction:column;font-size:10px;color:var(--mut);font-weight:700;text-align:center;letter-spacing:.05em}
+.dims input{font-size:17px;width:66px;text-align:center;padding:9px 4px;font-weight:700}
+.dims .x{color:var(--mut);padding-top:14px}
+.dims .cm{font-size:12px;color:var(--mut);padding-top:14px}
+.tg{padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);font-weight:700;font-size:14px;background:#fff;color:var(--mut);white-space:nowrap}
+.tg.on{background:var(--p);border-color:var(--p);color:#fff}
+.tg.on.fr{background:var(--warn);border-color:var(--warn)}
+.tg.on.sw{background:var(--red);border-color:var(--red)}
+.tgs{display:flex;gap:6px;flex-wrap:wrap}
+.irow2{margin-top:10px;justify-content:space-between}
+.note{flex:1 1 160px;min-width:140px;padding:8px 10px;font-size:14px}
+.del{color:var(--mut);font-size:16px;padding:10px 12px;border-radius:10px}
+.del:hover{color:var(--red);background:#FCEBEE}
+.hint{color:var(--mut);text-align:center;padding:40px 10px;background:#fff;border-radius:var(--r);border:2px dashed var(--line)}
+
+/* Bottom bar */
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--p);color:#fff;padding:12px 18px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(43,22,64,.25)}
+.barin{max-width:1300px;margin:0 auto;display:flex;align-items:center;gap:18px;overflow-x:auto;scrollbar-width:none}
+.barin::-webkit-scrollbar{display:none}
+.kpi{display:flex;flex-direction:column;white-space:nowrap}
+.kpi small{font-size:11px;opacity:.7;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.kpi b{font-size:20px}
+.kpi.big b{font-size:32px;line-height:1.05}
+.kpi.big b em{font-style:normal;font-size:18px;opacity:.8}
+.sep{width:1px;align-self:stretch;background:rgba(255,255,255,.18);flex:none}
+.pulse{animation:pl .5s}
+@keyframes pl{0%{color:#FFD166}100%{color:#fff}}
+
+/* Forms */
+.form{max-width:1100px;margin:0 auto;padding:18px 18px 150px;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.panel{background:#fff;border-radius:var(--r);box-shadow:var(--sh);padding:18px}
+.panel.full{grid-column:1/-1}
+.panel h2{margin:0 0 12px;font-size:17px;display:flex;align-items:center;gap:8px}
+.panel h2:before{content:"";width:5px;height:18px;background:var(--red);border-radius:3px}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fg .w{grid-column:1/-1}
+.f label{display:block;font-size:12px;font-weight:700;color:var(--mut);margin:0 0 4px;letter-spacing:.03em}
+.ck{display:flex;align-items:center;gap:10px;padding:12px;border:1.5px solid var(--line);border-radius:10px;font-weight:600;cursor:pointer;user-select:none}
+.ck input{width:22px;height:22px;accent-color:var(--p3);flex:none}
+.ck.on{border-color:var(--p3);background:#F6F0FC}
+
+/* Protokoll */
+.prot-actions{max-width:900px;margin:18px auto 0;padding:0 18px;display:flex;gap:8px;flex-wrap:wrap}
+.doc{max-width:900px;margin:14px auto 150px;background:#fff;box-shadow:var(--sh);border-radius:6px;padding:40px 44px;font-size:14px}
+.dhead{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid var(--p);padding-bottom:16px;margin-bottom:18px}
+.dlogo{display:flex;flex-direction:column;align-items:center;color:var(--p);line-height:1}
+.dlogo b{font-size:34px;font-weight:900;letter-spacing:.06em}
+.dlogo span{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.36em;font-weight:800;margin-top:4px}
+.dlogo span:before,.dlogo span:after{content:"";width:22px;height:2px;background:var(--red)}
+.dmeta{text-align:right}
+.dmeta h2{margin:0 0 4px;font-size:22px;color:var(--p)}
+.dmeta div{color:var(--mut)}
+.dcols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:18px}
+.dbox h4{margin:0 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--red)}
+.dbox div{line-height:1.5}
+.dt{width:100%;border-collapse:collapse;margin-bottom:6px}
+.dt th{background:var(--p);color:#fff;text-align:left;padding:7px 8px;font-size:12px}
+.dt td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.dt .rr td{background:#F2ECF8;font-weight:800;color:var(--p)}
+.dt .n{text-align:right;white-space:nowrap}
+.dt .c{text-align:center}
+.dsum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:18px 0}
+.dsum div{background:var(--soft);border-radius:8px;padding:10px 12px}
+.dsum small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);font-weight:700}
+.dsum b{font-size:18px;color:var(--p)}
+.dsum .hl{background:var(--p);}
+.dsum .hl small{color:#D9C8EC}.dsum .hl b{color:#fff;font-size:22px}
+.sigs{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:28px}
+.sig canvas,.sig img{width:100%;height:130px;border:1.5px dashed var(--line);border-radius:8px;background:#FCFBFE;touch-action:none;display:block}
+.sig .sl{border-top:1.5px solid var(--ink);margin-top:6px;padding-top:4px;font-size:12px;color:var(--mut);display:flex;justify-content:space-between}
+.dfoot{margin-top:30px;padding-top:12px;border-top:1px solid var(--line);font-size:11px;color:var(--mut);text-align:center}
+.small{font-size:12px;color:var(--mut)}
+
+.modal{position:fixed;inset:0;background:rgba(30,21,39,.45);z-index:100;display:grid;place-items:center;padding:20px}.mbox{background:#fff;border-radius:16px;padding:22px;max-width:420px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3)}.mbox p{margin:0 0 14px;font-weight:700;font-size:17px}.mbox .mb{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;z-index:99;font-weight:600;box-shadow:var(--sh)}
+
+@media (max-width:820px){
+  .inv{grid-template-columns:1fr;padding-top:10px}
+  .rooms{position:static;flex-direction:row;overflow-x:auto;max-height:none;padding-bottom:4px}
+  .room{flex:none}
+  .form{grid-template-columns:1fr}
+  .dcols{grid-template-columns:1fr}
+  .dsum{grid-template-columns:1fr 1fr}
+  .doc{padding:22px}
+}
+@media print{
+  @page{size:A4;margin:12mm}
+  body{background:#fff}
+  .top,.bar,.prot-actions,.noprint,.modal{position:fixed;inset:0;background:rgba(30,21,39,.45);z-index:100;display:grid;place-items:center;padding:20px}.mbox{background:#fff;border-radius:16px;padding:22px;max-width:420px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3)}.mbox p{margin:0 0 14px;font-weight:700;font-size:17px}.mbox .mb{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.toast{display:none!important}
+  .doc{box-shadow:none;margin:0;padding:0;max-width:none}
+  .dt th,.dsum .hl,.dt .rr td{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .sig canvas,.sig img{border-color:transparent;background:#fff}
+  tr{page-break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+/* ===================== Katalog ===================== */
+// I(Name, Länge, Breite, Höhe [cm], Flags: a=Ab-/Aufbau f=zerbrechlich s=schwer k=Karton, Räume, Suchbegriffe)
+const C=[];
+function I(n,l,b,h,f='',r='',syn=''){C.push({n,l,b,h,f,r:r.split(' ').filter(Boolean),syn})}
+// Schränke & Regale
+I('Kleiderschrank 2-türig',100,60,200,'a','sz kiz','schrank')
+I('Kleiderschrank 3-türig',150,60,220,'a','sz kiz','schrank')
+I('Kleiderschrank 4-türig',200,60,220,'a','sz','schrank')
+I('Kleiderschrank 5-türig',250,60,230,'a','sz','schrank')
+I('Schwebetürenschrank',200,65,220,'a','sz','schrank schiebetuer')
+I('Eckkleiderschrank',120,120,220,'a','sz','schrank')
+I('Schrank (klein)',80,45,120,'','all','schrank')
+I('Hochschrank',60,40,190,'','all','schrank')
+I('Wohnwand / Schrankwand',300,50,200,'a','wz','schrank')
+I('Vitrine',80,40,190,'f','wz ess','glasschrank schrank')
+I('Sideboard',180,45,80,'','wz ess','anrichte')
+I('Highboard',100,40,140,'','wz ess','')
+I('Kommode',100,45,90,'','sz wz kiz flur','')
+I('Bücherregal',80,30,200,'a','wz buero kiz','regal billy')
+I('Regal (klein)',60,30,100,'','all','regal')
+I('Kellerregal / Schwerlastregal',100,40,180,'a','kel gar','regal metall')
+I('Schuhschrank',80,30,110,'','flur','')
+I('Garderobe',100,40,190,'a','flur','')
+I('Aktenschrank',80,40,190,'','buero','schrank buero')
+I('Rollcontainer',45,60,60,'','buero','')
+I('Werkzeugschrank',80,50,180,'s','kel gar','schrank')
+I('Badschrank / Unterschrank',60,35,70,'','bad','schrank')
+I('Hängeschrank',60,35,70,'','bad kue','schrank')
+I('Badregal',40,30,170,'','bad','regal')
+// Wohnen
+I('Sofa 2-Sitzer',160,90,85,'','wz','couch')
+I('Sofa 3-Sitzer',210,95,85,'','wz','couch')
+I('Ecksofa',280,220,85,'a','wz','couch wohnlandschaft')
+I('Schlafsofa',200,100,90,'','wz','couch')
+I('Sessel',90,85,95,'','wz','')
+I('Relaxsessel / Fernsehsessel',90,95,110,'s','wz','sessel')
+I('Hocker / Pouf',50,50,45,'','wz','')
+I('Couchtisch',110,60,45,'','wz','tisch')
+I('TV-Board / Lowboard',160,40,50,'','wz','fernsehschrank')
+I('Fernseher',125,12,75,'f','wz sz','tv flachbild')
+I('Fernseher (groß, ab 65")',150,12,90,'f','wz','tv')
+I('Stehlampe',40,40,170,'f','wz sz','lampe')
+I('Lampe / Leuchte',40,40,50,'f','all','lampe')
+I('Teppich (gerollt)',200,30,30,'','wz sz kiz','')
+I('Spiegel',80,5,120,'f','flur bad sz','')
+I('Bild / Gemälde',80,5,60,'f','all','bild')
+I('Pflanze (groß)',50,50,150,'','wz','blume')
+I('Pflanze (klein)',30,30,50,'','all','blume')
+I('Aquarium',100,40,50,'fs','wz','')
+I('Klavier',150,60,130,'s','wz','piano')
+I('Flügel',150,200,100,'s','wz','piano')
+I('E-Piano / Keyboard',140,40,90,'','wz kiz','klavier')
+I('Musikanlage / Boxen',50,40,100,'f','wz','lautsprecher')
+// Essen
+I('Esstisch',160,90,76,'a','ess wz kue','tisch')
+I('Esstisch (ausziehbar)',200,100,76,'a','ess wz','tisch')
+I('Stuhl',45,50,90,'','ess kue wz buero','')
+I('Eckbank',180,150,90,'a','ess kue','bank')
+I('Barhocker',40,40,100,'','kue','stuhl')
+// Schlafen
+I('Doppelbett (180)',210,185,50,'a','sz','bett')
+I('Doppelbett (140/160)',210,165,50,'a','sz','bett')
+I('Einzelbett (90/100)',205,100,45,'a','sz kiz','bett')
+I('Boxspringbett',210,185,60,'a','sz','bett')
+I('Wasserbett',210,185,50,'as','sz','bett')
+I('Matratze (180/160)',200,180,25,'','sz','')
+I('Matratze (90/100)',200,100,25,'','sz kiz','')
+I('Lattenrost',200,90,10,'','sz kiz','')
+I('Nachttisch',50,40,55,'','sz','nachtschrank')
+I('Etagenbett / Hochbett',210,100,170,'a','kiz','bett')
+I('Kinderbett',130,70,90,'a','kiz','bett baby')
+I('Wickelkommode',90,55,95,'','kiz','kommode baby')
+I('Schminktisch',100,45,140,'','sz','')
+// Arbeiten
+I('Schreibtisch',140,70,75,'a','buero kiz','tisch')
+I('Eckschreibtisch',160,140,75,'a','buero','tisch schreibtisch')
+I('Höhenverstellbarer Schreibtisch',160,80,75,'as','buero','tisch schreibtisch')
+I('Bürostuhl',65,65,110,'','buero kiz','stuhl')
+I('Computer / PC',50,25,50,'f','buero kiz','rechner')
+I('Monitor',60,20,45,'f','buero kiz','bildschirm')
+I('Drucker',50,40,30,'f','buero','')
+// Küche
+I('Küche (pro Laufmeter)',100,60,220,'a','kue','kueche einbaukueche zeile')
+I('Kühlschrank',60,65,180,'','kue','')
+I('Kühl-Gefrierkombination',60,65,190,'','kue','kuehlschrank')
+I('Side-by-Side Kühlschrank',90,75,180,'s','kue','kuehlschrank')
+I('Gefrierschrank',60,65,140,'','kue kel','')
+I('Gefriertruhe',100,65,85,'s','kel','')
+I('Herd / Backofen',60,60,85,'s','kue','')
+I('Geschirrspüler',60,60,85,'','kue','spuelmaschine')
+I('Mikrowelle',50,40,30,'','kue','')
+I('Küchentisch',120,80,76,'','kue','tisch')
+I('Küchenwagen / Servierwagen',60,40,85,'','kue','')
+// Bad & Haushalt
+I('Waschmaschine',60,60,85,'s','bad kel','')
+I('Trockner',60,60,85,'s','bad kel','waeschetrockner')
+I('Wäscheständer',50,10,120,'','bad kel','')
+I('Wäschekorb',40,40,60,'','bad','')
+I('Bügelbrett',140,10,40,'','kel flur','')
+I('Staubsauger',40,30,30,'','flur','')
+I('Truhe',100,50,50,'','sz kel','kiste')
+I('Koffer',75,30,50,'','sz kel','')
+I('Kinderwagen',90,60,100,'','flur kiz','')
+// Keller, Garage, Garten
+I('Fahrrad',180,60,100,'','kel gar','rad')
+I('E-Bike',180,60,110,'s','kel gar','fahrrad')
+I('Laufband',180,80,140,'s','kel wz','fitness')
+I('Hantelbank',150,60,110,'','kel','fitness')
+I('Hanteln / Gewichte',60,40,40,'s','kel','fitness')
+I('Werkbank',150,70,90,'a','kel gar','')
+I('Tresor',50,50,80,'s','all','safe')
+I('Gartentisch',160,90,75,'','gar','tisch')
+I('Gartenstuhl',60,60,90,'','gar','stuhl')
+I('Gartenliege',190,70,40,'','gar','')
+I('Sonnenschirm',200,30,30,'','gar','')
+I('Grill',120,60,110,'','gar','')
+I('Rasenmäher',100,55,100,'','gar','')
+I('Mülltonne',60,70,110,'','gar','')
+I('Reifen (Satz)',65,65,90,'','kel gar','')
+// Kartons
+I('Umzugskarton',60,33,34,'k','all','karton kiste')
+I('Bücherkarton',40,33,34,'k','all','karton buecher')
+I('Kleiderbox',50,50,110,'k','sz','karton kleider')
+I('Tüte / Sack',50,30,60,'k','all','beutel')
+
+const ROOM_TYPES=[['Wohnzimmer','wz'],['Schlafzimmer','sz'],['Küche','kue'],['Bad','bad'],['Flur','flur'],['Keller','kel'],['Kinderzimmer','kiz'],['Arbeitszimmer','buero'],['Esszimmer','ess'],['Gästezimmer','sz'],['Dachboden','kel'],['Abstellraum','kel'],['Garage','gar'],['Balkon / Terrasse','gar'],['Garten','gar'],['Büro','buero']];
+const QUICK={wz:['Sofa 3-Sitzer','Sessel','Couchtisch','TV-Board / Lowboard','Fernseher','Wohnwand / Schrankwand','Bücherregal','Sideboard','Stehlampe','Teppich (gerollt)'],
+ sz:['Doppelbett (180)','Kleiderschrank 3-türig','Kleiderschrank 4-türig','Nachttisch','Kommode','Matratze (180/160)','Spiegel','Kleiderbox'],
+ kue:['Küche (pro Laufmeter)','Kühl-Gefrierkombination','Esstisch','Stuhl','Mikrowelle','Waschmaschine','Hängeschrank'],
+ bad:['Waschmaschine','Trockner','Badschrank / Unterschrank','Badregal','Spiegel','Wäschekorb'],
+ flur:['Garderobe','Schuhschrank','Spiegel','Kommode','Kinderwagen'],
+ kel:['Kellerregal / Schwerlastregal','Fahrrad','Gefriertruhe','Werkbank','Koffer','Truhe'],
+ kiz:['Einzelbett (90/100)','Kleiderschrank 2-türig','Schreibtisch','Bürostuhl','Bücherregal','Kommode','Etagenbett / Hochbett'],
+ buero:['Schreibtisch','Bürostuhl','Aktenschrank','Bücherregal','Computer / PC','Monitor','Drucker'],
+ ess:['Esstisch (ausziehbar)','Stuhl','Vitrine','Sideboard','Eckbank'],
+ gar:['Gartentisch','Gartenstuhl','Grill','Sonnenschirm','Rasenmäher','Fahrrad']};
+const KARTON_CHIPS=['Umzugskarton','Bücherkarton','Kleiderbox'];
+
+/* ===================== Helfer ===================== */
+const $=(s,r=document)=>r.querySelector(s);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const norm=s=>(s||'').toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss');
+const fmt=(n,d=2)=>(Number(n)||0).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:0};
+const today=()=>new Date().toISOString().slice(0,10);
+const dDE=iso=>{if(!iso)return'';const [y,m,d]=iso.split('-');return `${d}.${m}.${y}`};
+const findCat=n=>C.find(c=>c.n===n)||(db.custom||[]).find(c=>c.n===n);
+
+/* ===================== Speicher ===================== */
+const STORE='nitro_besichtigung_v1';
+let db=(()=>{try{return JSON.parse(localStorage.getItem(STORE))||null}catch(e){return null}})()||{surveys:[],counter:0,custom:[]};
+db.custom=db.custom||[];
+let saveT;
+function save(){const s=S();if(s)s.updated=Date.now();clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(STORE,JSON.stringify(db))}catch(e){toast('Speichern fehlgeschlagen – Speicher voll?')}},250)}
+window.addEventListener('pagehide',()=>{try{localStorage.setItem(STORE,JSON.stringify(db))}catch(e){}});
+
+/* ===================== Zustand ===================== */
+let st={view:'home',id:null,tab:'inv',room:null,q:'',sel:0,flash:null,addRoom:false,filter:''};
+const S=()=>db.surveys.find(s=>s.id===st.id);
+const R=()=>{const s=S();return s&&(s.rooms.find(r=>r.id===st.room)||s.rooms[0])};
+const mkRoom=(name)=>{const t=ROOM_TYPES.find(x=>x[0]===name);return {id:uid(),name,type:t?t[1]:'all',items:[]}};
+
+function newSurvey(){
+  db.counter=(db.counter||0)+1;
+  const s={id:uid(),nr:'BP'+new Date().getFullYear()+'-'+String(db.counter).padStart(3,'0'),created:Date.now(),updated:Date.now(),
+    kunde:{},besichtigung:{art:'Vor Ort',datum:today()},termin:{},auszug:{etage:'EG',aufzug:'Kein Aufzug'},einzug:{etage:'EG',aufzug:'Kein Aufzug'},strecke:{},ext:{},notes:'',sig:{},
+    rooms:['Wohnzimmer','Schlafzimmer','Küche','Bad','Flur','Keller'].map(mkRoom)};
+  db.surveys.unshift(s);st={...st,view:'survey',id:s.id,tab:'details',room:s.rooms[0].id,q:''};save();render();
+}
+
+/* ===================== Berechnung ===================== */
+const iVol=it=>num(it.l)*num(it.b)*num(it.h)/1e6*num(it.qty);
+function totals(s){
+  const t={vol:0,teile:0,ab:0,auf:0,kart:0,fr:0,sw:0,per:{}};
+  s.rooms.forEach(r=>{let rv=0;r.items.forEach(it=>{const q=num(it.qty),v=iVol(it);rv+=v;
+    if(it.k)t.kart+=q;else t.teile+=q; if(it.ab)t.ab+=q; if(it.auf)t.auf+=q; if(it.fr)t.fr+=q; if(it.sw)t.sw+=q;});t.per[r.id]=rv;t.vol+=rv});
+  return t;
+}
+function truck(v){if(v<=0)return'–';if(v<=11)return'Transporter (~12 m³)';if(v<=19)return'LKW 3,5 t (~20 m³)';if(v<=35)return'LKW 7,5 t (~35 m³)';if(v<=50)return'LKW 12 t (~50 m³)';return Math.ceil(v/35)+'× LKW 7,5 t'}
+function helfer(v,s){if(v<=0)return'–';let h=v<=12?2:v<=25?3:v<=40?4:5+Math.floor((v-40)/20);
+  const hard=x=>x&&x.aufzug==='Kein Aufzug'&&['3. OG','4. OG','5. OG','6. OG+'].includes(x.etage);
+  if(hard(s.auszug)||hard(s.einzug))h+=1;return h}
+
+/* ===================== Suche ===================== */
+function search(q,type){
+  const nq=norm(q).trim();if(!nq)return[];
+  const toks=nq.split(/\s+/);const seen=new Set();const res=[];
+  [...db.custom.map(c=>({...c,custom:1})),...C].forEach(it=>{
+    if(seen.has(it.n))return;const nn=norm(it.n),hay=nn+' '+norm(it.syn);
+    if(!toks.every(t=>hay.includes(t)))return;seen.add(it.n);
+    let sc=nn.startsWith(nq)?100:nn.split(/[\s\-\/(]+/).some(w=>w.startsWith(toks[0]))?60:nn.includes(toks[0])?45:20;
+    if(it.r&&(it.r.includes(type)||it.r.includes('all')))sc+=15;if(it.custom)sc+=8;res.push([sc,it])});
+  return res.sort((a,b)=>b[0]-a[0]).slice(0,8).map(x=>x[1]);
+}
+
+/* ===================== Aktionen ===================== */
+function addItem(def){
+  const r=R();if(!r)return;
+  const ex=r.items.find(i=>i.name===def.n&&!i.edited);
+  if(ex){ex.qty=num(ex.qty)+1;st.flash=ex.id}
+  else{const f=def.f||'';const it={id:uid(),name:def.n,qty:1,l:def.l??'',b:def.b??'',h:def.h??'',ab:f.includes('a'),auf:f.includes('a'),fr:f.includes('f'),sw:f.includes('s'),k:f.includes('k'),note:''};
+    r.items.unshift(it);st.flash=it.id}
+  st.q='';st.sel=0;save();renderBody();
+  const inp=$('#q');if(inp&&matchMedia('(pointer:fine)').matches)inp.focus();
+  setTimeout(()=>{const el=document.querySelector(`[data-item="${st.flash}"]`);if(el){el.classList.remove('flash')}st.flash=null},900);
+}
+function addCustom(name){
+  name=name.trim();if(!name)return;
+  if(!db.custom.find(c=>c.n===name))db.custom.push({n:name,l:'',b:'',h:'',f:'',r:['all'],syn:''});
+  addItem({n:name,l:'',b:'',h:'',f:''});
+}
+function learn(it){const c=db.custom.find(c=>c.n===it.name);if(c){c.l=it.l;c.b=it.b;c.h=it.h;c.f=(it.ab?'a':'')+(it.fr?'f':'')+(it.sw?'s':'')}}
+
+/* ===================== Render ===================== */
+const app=$('#app');
+function render(){
+  if(st.view==='home'){app.innerHTML=hHome();return}
+  const s=S();if(!s){st.view='home';return render()}
+  app.innerHTML=hTop(s)+'<div id="body"></div>'+hBar(s);renderBody();
+}
+function renderBody(){
+  const s=S(),b=$('#body');if(!b)return;
+  b.innerHTML=st.tab==='inv'?hInv(s):st.tab==='details'?hDetails(s):hProt(s);
+  if(st.tab==='prot')initSigs();
+  updBar(false);
+}
+
+function hTop(s){
+  const name=s.kunde.name||'Neue Besichtigung';
+  return `<div class="top"><div class="toprow">
+    <button class="hbtn" data-a="home">‹ Übersicht</button>
+    <div class="logo"><b>NITRO</b><span>UMZUG</span></div>
+    <div class="ttl"><h1>${esc(name)}</h1><small>${esc(s.nr)} · ${dDE(s.besichtigung.datum)}</small></div>
+  </div><div class="tabs">
+    ${[['details','Kunde & Details'],['inv','Inventar'],['prot','Protokoll']].map(([k,l])=>`<button data-a="tab" data-v="${k}" class="${st.tab===k?'on':''}">${l}</button>`).join('')}
+  </div></div>`;
+}
+function hBar(s){
+  return `<div class="bar"><div class="barin">
+    <div class="kpi big"><small>Gesamtvolumen</small><b id="kVol">0,00 <em>m³</em></b></div><div class="sep"></div>
+    <div class="kpi"><small>Möbel/Teile</small><b id="kTeile">0</b></div>
+    <div class="kpi"><small>Kartons</small><b id="kKart">0</b></div>
+    <div class="kpi"><small>Abbau</small><b id="kAb">0</b></div>
+    <div class="kpi"><small>Aufbau</small><b id="kAuf">0</b></div><div class="sep"></div>
+    <div class="kpi"><small>Fahrzeug (Richtwert)</small><b id="kLkw">–</b></div>
+    <div class="kpi"><small>Helfer (Richtwert)</small><b id="kHelf">–</b></div>
+  </div></div>`;
+}
+let lastVol=null;
+function updBar(anim=true){
+  const s=S();if(!s)return;const t=totals(s);
+  const set=(id,v)=>{const e=$('#'+id);if(e)e.innerHTML=v};
+  set('kVol',fmt(t.vol)+' <em>m³</em>');set('kTeile',t.teile);set('kKart',t.kart);set('kAb',t.ab);set('kAuf',t.auf);
+  set('kLkw',truck(t.vol));set('kHelf',helfer(t.vol,s));
+  if(anim&&lastVol!==null&&Math.abs(lastVol-t.vol)>1e-9){const e=$('#kVol');if(e){e.classList.remove('pulse');void e.offsetWidth;e.classList.add('pulse')}}
+  lastVol=t.vol;
+  s.rooms.forEach(r=>{const e=document.querySelector(`[data-rv="${r.id}"]`);if(e)e.textContent=`${r.items.reduce((a,i)=>a+num(i.qty),0)} · ${fmt(t.per[r.id])} m³`});
+  const rh=$('#roomVol');if(rh){const r=R();rh.textContent=fmt(t.per[r.id])+' m³'}
+}
+
+/* ---------- Home ---------- */
+function hHome(){
+  const f=norm(st.filter);
+  const list=db.surveys.filter(s=>!f||norm([s.kunde.name,s.nr,s.auszug.ort,s.einzug.ort,s.auszug.strasse].join(' ')).includes(f));
+  return `<div class="top"><div class="toprow"><div class="logo"><b>NITRO</b><span>UMZUG</span></div>
+    <div class="ttl"><h1>Besichtigungen</h1><small>${db.surveys.length} gespeichert · Daten bleiben auf diesem Gerät</small></div>
+    <button class="hbtn red" data-a="new">+ Neue Besichtigung</button></div><div style="height:12px"></div></div>
+  <div class="wrap">
+    <div class="homehead"><input id="filter" placeholder="Suchen: Kunde, Ort, Nummer …" value="${esc(st.filter)}">
+      <button class="btn ghost sm" data-a="export">⬇︎ Backup</button>
+      <label class="btn ghost sm" style="cursor:pointer">⬆︎ Import<input type="file" accept=".json" id="importf" class="hide"></label></div>
+    ${list.length?`<div class="grid">${list.map(s=>{const t=totals(s);return `<div class="scard" data-a="open" data-v="${s.id}">
+      <div class="nr">${esc(s.nr)} · ${dDE(s.besichtigung.datum)}</div>
+      <h3>${esc(s.kunde.name||'Ohne Namen')}</h3>
+      <div class="rt">${esc(s.auszug.ort||'?')} → ${esc(s.einzug.ort||'?')}${s.termin.datum?' · Umzug '+dDE(s.termin.datum):''}</div>
+      <div class="row"><span class="vol">${fmt(t.vol)} m³ · ${t.teile} Teile · ${t.kart} Kartons</span>
+      <button class="del" data-a="delsurvey" data-v="${s.id}">Löschen</button></div></div>`}).join('')}</div>`
+    :`<div class="empty"><div class="big">📋</div><h2>${db.surveys.length?'Nichts gefunden':'Noch keine Besichtigung'}</h2><p>Tippe oben auf „+ Neue Besichtigung“.</p></div>`}
+  </div>`;
+}
+
+/* ---------- Inventar ---------- */
+function hInv(s){
+  const r=R(),t=totals(s);
+  const rooms=s.rooms.map(x=>`<button class="room ${x.id===r.id?'on':''}" data-a="room" data-v="${x.id}"><span class="rn">${esc(x.name)}</span><span class="rm" data-rv="${x.id}">${x.items.reduce((a,i)=>a+num(i.qty),0)} · ${fmt(t.per[x.id])} m³</span></button>`).join('');
+  const pick=st.addRoom?`<div class="roompick">${ROOM_TYPES.map(([n])=>`<button class="chip" data-a="addroom" data-v="${esc(n)}">${esc(n)}</button>`).join('')}<button class="chip p" data-a="addroom" data-v="">+ Eigener Raum</button></div>`:'';
+  const qn=(QUICK[r.type]||[]).concat(KARTON_CHIPS);
+  return `<div class="inv"><aside class="rooms">${rooms}<button class="addroom" data-a="toggleroom">${st.addRoom?'✕ Schließen':'+ Raum hinzufügen'}</button>${pick}</aside>
+  <section class="main">
+    <div class="rhead"><input id="rname" value="${esc(r.name)}" aria-label="Raumname"><span class="rv" id="roomVol">${fmt(t.per[r.id])} m³</span>
+      <button class="iconbtn" data-a="delroom" title="Raum löschen">🗑</button></div>
+    <div class="search"><span class="mag">🔍</span><input id="q" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Gegenstand eintippen … z. B. Schrank, Sofa, Bett" value="${esc(st.q)}"><div id="sugg"></div></div>
+    <div class="quick">${qn.map(n=>`<button class="chip ${KARTON_CHIPS.includes(n)?'':'p'}" data-a="quick" data-v="${esc(n)}">+ ${esc(n)}</button>`).join('')}</div>
+    <div class="items">${r.items.length?r.items.map(hItem).join(''):`<div class="hint">Noch nichts in „${esc(r.name)}“.<br>Oben eintippen oder einen Vorschlag antippen.</div>`}</div>
+  </section></div>`;
+}
+function hItem(it){
+  return `<div class="item ${it.k?'k':''} ${st.flash===it.id?'flash':''}" data-item="${it.id}">
+  <div class="irow">
+    <input class="iname" data-f="name" value="${esc(it.name)}">
+    <div class="qty"><button data-a="dec">−</button><input data-f="qty" inputmode="numeric" value="${esc(it.qty)}"><button data-a="inc">+</button></div>
+    <div class="dims">
+      <label>LÄNGE<input data-f="l" inputmode="decimal" value="${esc(it.l)}" placeholder="0"></label><span class="x">×</span>
+      <label>BREITE<input data-f="b" inputmode="decimal" value="${esc(it.b)}" placeholder="0"></label><span class="x">×</span>
+      <label>HÖHE<input data-f="h" inputmode="decimal" value="${esc(it.h)}" placeholder="0"></label><span class="cm">cm</span>
+    </div>
+    <div class="ivol" data-iv>${fmt(iVol(it))} m³</div>
+  </div>
+  <div class="irow irow2">
+    <div class="tgs">
+      ${it.k?'':`<button class="tg ${it.ab?'on':''}" data-a="tg" data-v="ab">🔧 Abbau</button>
+      <button class="tg ${it.auf?'on':''}" data-a="tg" data-v="auf">🔩 Aufbau</button>`}
+      <button class="tg fr ${it.fr?'on':''}" data-a="tg" data-v="fr">🥂 Zerbrechlich</button>
+      <button class="tg sw ${it.sw?'on':''}" data-a="tg" data-v="sw">🏋️ Schwer</button>
+    </div>
+    <input class="note" data-f="note" value="${esc(it.note)}" placeholder="Notiz (z. B. Glastür, Wand dübeln, Farbe …)">
+    <div style="display:flex;gap:2px"><button class="del" data-a="dup" title="Duplizieren">⧉</button><button class="del" data-a="delitem" title="Entfernen">✕</button></div>
+  </div></div>`;
+}
+function renderSugg(){
+  const box=$('#sugg');if(!box)return;const r=R();
+  if(!st.q.trim()){box.innerHTML='';return}
+  const res=search(st.q,r.type);st.sugRes=res;const n=res.length;
+  if(st.sel>n)st.sel=0;
+  box.innerHTML=`<div class="sugg">${res.map((c,i)=>{const v=num(c.l)*num(c.b)*num(c.h)/1e6;
+    return `<button class="sg ${i===st.sel?'on':''}" data-a="pick" data-v="${i}"><b>${esc(c.n)}</b><span class="d">${c.l?`${c.l}×${c.b}×${c.h} cm · ${fmt(v)} m³`:'eigener Eintrag'}${(c.f||'').includes('a')?' · Ab-/Aufbau':''}</span></button>`}).join('')}
+    <button class="sg ${st.sel===n?'on':''}" data-a="pickcustom"><span class="new">+ „${esc(st.q.trim())}“ als eigenen Gegenstand</span><span class="d">Maße selbst eintragen</span></button></div>`;
+}
+
+/* ---------- Details ---------- */
+const ETAGEN=['Keller','EG','Hochparterre','1. OG','2. OG','3. OG','4. OG','5. OG','6. OG+','Dachgeschoss'];
+const AUFZ=['Kein Aufzug','Personenaufzug','Lastenaufzug'];
+function fi(s,path,label,o={}){const v=getP(s,path)??'';const cls=o.w?'f w':'f';
+  if(o.sel)return `<div class="${cls}"><label>${label}</label><select data-p="${path}">${o.sel.map(x=>`<option ${x===v?'selected':''}>${x}</option>`).join('')}</select></div>`;
+  if(o.ta)return `<div class="${cls}"><label>${label}</label><textarea data-p="${path}" rows="${o.ta}" placeholder="${o.ph||''}">${esc(v)}</textarea></div>`;
+  return `<div class="${cls}"><label>${label}</label><input data-p="${path}" type="${o.t||'text'}" ${o.im?`inputmode="${o.im}"`:''} value="${esc(v)}" placeholder="${o.ph||''}"></div>`}
+function ck(s,path,label){const v=!!getP(s,path);return `<label class="ck ${v?'on':''}"><input type="checkbox" data-p="${path}" ${v?'checked':''}>${label}</label>`}
+function addr(s,k,title){return `<div class="panel"><h2>${title}</h2><div class="fg">
+  ${fi(s,k+'.strasse','Straße & Hausnummer',{w:1})}${fi(s,k+'.ort','PLZ & Ort')}${fi(s,k+'.flaeche','Wohnfläche (m²)',{im:'decimal'})}
+  ${fi(s,k+'.etage','Etage',{sel:ETAGEN})}${fi(s,k+'.aufzug','Aufzug',{sel:AUFZ})}
+  ${fi(s,k+'.trageweg','Trageweg Haustür → LKW (m)',{im:'decimal'})}${fi(s,k+'.zimmer','Zimmeranzahl',{im:'decimal'})}
+  <div class="w">${ck(s,k+'.halteverbot','Halteverbotszone nötig')}</div></div></div>`}
+function hDetails(s){
+  return `<div class="form">
+  <div class="panel"><h2>Kunde</h2><div class="fg">
+    ${fi(s,'kunde.name','Name',{w:1,ph:'Vor- und Nachname'})}${fi(s,'kunde.tel','Telefon',{t:'tel'})}${fi(s,'kunde.email','E-Mail',{t:'email'})}
+  </div></div>
+  <div class="panel"><h2>Termine</h2><div class="fg">
+    ${fi(s,'besichtigung.datum','Besichtigung am',{t:'date'})}${fi(s,'besichtigung.art','Art der Besichtigung',{sel:['Vor Ort','Videocall']})}
+    ${fi(s,'termin.datum','Wunsch-Umzugstermin',{t:'date'})}${fi(s,'strecke.km','Entfernung (km)',{im:'decimal'})}
+    <div class="w">${ck(s,'termin.flexibel','Termin ist flexibel')}</div>
+  </div></div>
+  ${addr(s,'auszug','Auszug (von)')}${addr(s,'einzug','Einzug (nach)')}
+  <div class="panel full"><h2>Zusatzleistungen</h2><div class="fg" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">
+    ${ck(s,'ext.einpacken','Einpackservice')}${ck(s,'ext.auspacken','Auspackservice')}${ck(s,'ext.kartons','Kartons liefern')}
+    ${ck(s,'ext.entsorgung','Entsorgung / Sperrmüll')}${ck(s,'ext.moebellift','Möbellift / Außenaufzug')}${ck(s,'ext.lampen','Lampen ab-/anschließen')}
+    ${ck(s,'ext.kueche','Küche ab-/aufbauen')}${ck(s,'ext.geraete','Waschmaschine anschließen')}${ck(s,'ext.schwer','Schwertransport (Klavier, Tresor)')}
+  </div></div>
+  <div class="panel full"><h2>Notizen zur Besichtigung</h2>${fi(s,'notes','',{ta:5,ph:'Besonderheiten: enges Treppenhaus, Parkplatz, Haustiere, Zugang Keller, Wünsche des Kunden …'})}</div>
+  <div class="panel full" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+    <span class="small">Alles wird automatisch auf diesem Tablet gespeichert.</span>
+    <button class="btn red" data-a="tab" data-v="inv">Weiter zum Inventar →</button></div>
+  </div>`;
+}
+function getP(o,p){return p.split('.').reduce((a,k)=>a==null?a:a[k],o)}
+function setP(o,p,v){const k=p.split('.');let a=o;k.slice(0,-1).forEach(x=>{a[x]=a[x]||{};a=a[x]});a[k[k.length-1]]=v}
+
+/* ---------- Protokoll ---------- */
+const EXT={einpacken:'Einpackservice',auspacken:'Auspackservice',kartons:'Kartons liefern',entsorgung:'Entsorgung / Sperrmüll',moebellift:'Möbellift / Außenaufzug',lampen:'Lampen ab-/anschließen',kueche:'Küche ab-/aufbauen',geraete:'Waschmaschine anschließen',schwer:'Schwertransport'};
+function adrTxt(a){return `${esc(a.strasse||'–')}<br>${esc(a.ort||'')}<br>${esc(a.etage||'')}${a.aufzug?' · '+esc(a.aufzug):''}${a.flaeche?'<br>'+esc(a.flaeche)+' m² Wohnfläche':''}${a.zimmer?' · '+esc(a.zimmer)+' Zi.':''}${a.trageweg?'<br>Trageweg ca. '+esc(a.trageweg)+' m':''}${a.halteverbot?'<br><b>Halteverbotszone nötig</b>':''}`}
+function hProt(s){
+  const t=totals(s);const ext=Object.keys(EXT).filter(k=>s.ext[k]).map(k=>EXT[k]);
+  const rows=s.rooms.filter(r=>r.items.length).map(r=>`<tr class="rr"><td colspan="5">${esc(r.name)}</td><td class="n">${fmt(t.per[r.id])} m³</td></tr>`+
+    r.items.map(i=>`<tr><td>${esc(i.name)}${i.fr?' <span class="small">· zerbrechlich</span>':''}${i.sw?' <span class="small">· schwer</span>':''}${i.note?`<br><span class="small">${esc(i.note)}</span>`:''}</td>
+    <td class="c">${esc(i.qty)}</td><td class="c">${i.l||i.b||i.h?[i.l,i.b,i.h].map(x=>esc(x||'–')).join('×'):'–'}</td><td class="c">${i.ab?'✓':''}</td><td class="c">${i.auf?'✓':''}</td><td class="n">${fmt(iVol(i))}</td></tr>`).join('')).join('');
+  return `<div class="prot-actions noprint">
+    <button class="btn red" data-a="print">🖨 Drucken / als PDF speichern</button>
+    <button class="btn ghost" data-a="wa">💬 Per WhatsApp teilen</button>
+    <button class="btn ghost" data-a="copy">📋 Text kopieren</button></div>
+  <div class="doc">
+    <div class="dhead"><div class="dlogo"><b>NITRO</b><span>UMZUG</span></div>
+      <div class="dmeta"><h2>Besichtigungsprotokoll</h2><div>Nr. ${esc(s.nr)}</div><div>${dDE(s.besichtigung.datum)} · ${esc(s.besichtigung.art)}</div></div></div>
+    <div class="dcols">
+      <div class="dbox"><h4>Kunde</h4><div><b>${esc(s.kunde.name||'–')}</b><br>${esc(s.kunde.tel||'')}<br>${esc(s.kunde.email||'')}</div>
+        <h4 style="margin-top:12px">Umzugstermin</h4><div>${s.termin.datum?dDE(s.termin.datum):'offen'}${s.termin.flexibel?' (flexibel)':''}${s.strecke.km?'<br>Entfernung ca. '+esc(s.strecke.km)+' km':''}</div></div>
+      <div class="dbox"><h4>Auszug</h4><div>${adrTxt(s.auszug)}</div></div>
+      <div class="dbox"><h4>Einzug</h4><div>${adrTxt(s.einzug)}</div></div>
+    </div>
+    <table class="dt"><thead><tr><th>Gegenstand</th><th class="c">Anz.</th><th class="c">Maße L×B×H (cm)</th><th class="c">Abbau</th><th class="c">Aufbau</th><th class="n">m³</th></tr></thead>
+    <tbody>${rows||'<tr><td colspan="6" class="c small">Noch keine Gegenstände erfasst.</td></tr>'}</tbody></table>
+    <div class="dsum">
+      <div class="hl"><small>Gesamtvolumen</small><b>${fmt(t.vol)} m³</b></div>
+      <div><small>Möbel / Teile</small><b>${t.teile}</b></div><div><small>Kartons</small><b>${t.kart}</b></div>
+      <div><small>Ab- / Aufbau</small><b>${t.ab} / ${t.auf}</b></div>
+      <div><small>Fahrzeug (Richtwert)</small><b style="font-size:15px">${truck(t.vol)}</b></div>
+      <div><small>Helfer (Richtwert)</small><b>${helfer(t.vol,s)}</b></div>
+      <div><small>Zerbrechlich</small><b>${t.fr}</b></div><div><small>Schwer</small><b>${t.sw}</b></div>
+    </div>
+    ${ext.length?`<div class="dbox"><h4>Zusatzleistungen</h4><div>${ext.map(esc).join(' · ')}</div></div>`:''}
+    ${s.notes?`<div class="dbox" style="margin-top:12px"><h4>Notizen</h4><div>${esc(s.notes).replace(/\n/g,'<br>')}</div></div>`:''}
+    <p class="small" style="margin-top:16px">Dieses Protokoll ist die Grundlage für unser Festpreisangebot. Gegenstände, die hier nicht aufgeführt sind, können den Aufwand verändern.</p>
+    <div class="sigs">${['kunde','nitro'].map(k=>`<div class="sig">${s.sig[k]?`<img src="${s.sig[k]}" alt="">`:`<canvas data-sig="${k}"></canvas>`}
+      <div class="sl"><span>${k==='kunde'?'Unterschrift Kunde':'Nitro Umzug GbR'}</span><button class="noprint del" data-a="clrsig" data-v="${k}">Neu</button></div></div>`).join('')}</div>
+    <div class="dfoot">Nitro Umzug GbR · Liegnitzer Str. 92, 42277 Wuppertal · Tel./WhatsApp 0163 1402388 · nitroumzug@gmail.com · nitroumzug.de</div>
+  </div>`;
+}
+function initSigs(){
+  document.querySelectorAll('canvas[data-sig]').forEach(cv=>{
+    const k=cv.dataset.sig,r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;
+    cv.width=r.width*d;cv.height=r.height*d;const c=cv.getContext('2d');c.scale(d,d);c.lineWidth=2.2;c.lineCap='round';c.lineJoin='round';c.strokeStyle='#1E1527';
+    let dr=false,used=false;const p=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+    cv.onpointerdown=e=>{dr=true;used=true;cv.setPointerCapture(e.pointerId);c.beginPath();c.moveTo(...p(e))};
+    cv.onpointermove=e=>{if(!dr)return;c.lineTo(...p(e));c.stroke()};
+    cv.onpointerup=cv.onpointercancel=()=>{if(!dr)return;dr=false;if(used){S().sig[k]=cv.toDataURL('image/png');save()}};
+  });
+}
+function textSummary(s){
+  const t=totals(s);let o=`*Besichtigung ${s.nr}* – ${s.kunde.name||''}\n${dDE(s.besichtigung.datum)} (${s.besichtigung.art})\n`;
+  o+=`Von: ${s.auszug.strasse||''}, ${s.auszug.ort||''} (${s.auszug.etage||''}, ${s.auszug.aufzug||''})\nNach: ${s.einzug.strasse||''}, ${s.einzug.ort||''} (${s.einzug.etage||''}, ${s.einzug.aufzug||''})\n`;
+  if(s.termin.datum)o+=`Termin: ${dDE(s.termin.datum)}\n`;
+  s.rooms.filter(r=>r.items.length).forEach(r=>{o+=`\n*${r.name}* (${fmt(t.per[r.id])} m³)\n`;r.items.forEach(i=>{o+=`• ${i.qty}× ${i.name}${i.l?` ${i.l}×${i.b}×${i.h}`:''}${i.ab?' [Abbau]':''}${i.auf?' [Aufbau]':''}${i.note?' – '+i.note:''}\n`})});
+  o+=`\n*Gesamt: ${fmt(t.vol)} m³* · ${t.teile} Teile · ${t.kart} Kartons · Abbau ${t.ab} / Aufbau ${t.auf}\nFahrzeug: ${truck(t.vol)} · Helfer: ${helfer(t.vol,s)}`;
+  const ext=Object.keys(EXT).filter(k=>s.ext[k]).map(k=>EXT[k]);if(ext.length)o+=`\nExtras: ${ext.join(', ')}`;
+  if(s.notes)o+=`\nNotizen: ${s.notes}`;return o;
+}
+function ask(msg,input){return new Promise(res=>{const m=document.createElement('div');m.className='modal';
+  m.innerHTML=`<div class="mbox"><p>${esc(msg)}</p>${input?'<input id="mIn" autocomplete="off">':''}<div class="mb"><button class="btn ghost" data-r="0">Abbrechen</button><button class="btn ${input?'':'red'}" data-r="1">${input?'OK':'Löschen'}</button></div></div>`;
+  document.body.appendChild(m);const i=m.querySelector('#mIn');if(i){i.focus();i.onkeydown=e=>{if(e.key==='Enter')done(1)}}
+  const done=r=>{const v=i?i.value.trim():true;m.remove();res(r?(v||false):false)};
+  m.onclick=e=>{const b=e.target.closest('[data-r]');if(b)done(+b.dataset.r);else if(e.target===m)done(0)}})}
+function toast(m){const e=document.createElement('div');e.className='toast';e.textContent=m;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)}
+
+/* ===================== Events ===================== */
+app.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
+  const itEl=b.closest('[data-item]');const r=R();const it=itEl&&r?r.items.find(i=>i.id===itEl.dataset.item):null;
+  switch(a){
+    case 'new':newSurvey();break;
+    case 'home':st.view='home';st.id=null;render();break;
+    case 'open':if(e.target.closest('[data-a="delsurvey"]'))return;{const s=db.surveys.find(x=>x.id===v);st={...st,view:'survey',id:v,tab:'inv',room:s.rooms[0]&&s.rooms[0].id,q:''};render()}break;
+    case 'delsurvey':e.stopPropagation();ask('Diese Besichtigung wirklich löschen?').then(ok=>{if(ok){db.surveys=db.surveys.filter(x=>x.id!==v);save();render()}});break;
+    case 'tab':st.tab=v;st.addRoom=false;render();scrollTo(0,0);break;
+    case 'room':st.room=v;st.q='';renderBody();break;
+    case 'toggleroom':st.addRoom=!st.addRoom;renderBody();break;
+    case 'addroom':(v?Promise.resolve(v):ask('Name des Raums:',true)).then(n=>{if(!n)return;const s=S();const cnt=s.rooms.filter(x=>x.name===n||x.name.startsWith(n+' ')).length;const rm=mkRoom(n);if(cnt)rm.name=n+' '+(cnt+1);s.rooms.push(rm);st.room=rm.id;st.addRoom=false;save();renderBody()});break;
+    case 'delroom':(r.items.length?ask(`„${r.name}“ mit ${r.items.length} Einträgen löschen?`):Promise.resolve(true)).then(ok=>{if(!ok)return;const s=S();s.rooms=s.rooms.filter(x=>x.id!==r.id);if(!s.rooms.length)s.rooms.push(mkRoom('Raum'));st.room=s.rooms[0].id;save();renderBody()});break;
+    case 'quick':{const c=findCat(v);if(c)addItem(c)}break;
+    case 'pick':addItem(st.sugRes[+v]);break;
+    case 'pickcustom':addCustom(st.q);break;
+    case 'inc':it.qty=num(it.qty)+1;itEl.querySelector('[data-f="qty"]').value=it.qty;updItem(itEl,it);break;
+    case 'dec':it.qty=Math.max(0,num(it.qty)-1);itEl.querySelector('[data-f="qty"]').value=it.qty;updItem(itEl,it);break;
+    case 'tg':it[v]=!it[v];b.classList.toggle('on',it[v]);learn(it);save();updBar();break;
+    case 'dup':{const c={...it,id:uid(),edited:true};r.items.splice(r.items.indexOf(it)+1,0,c);st.flash=c.id;save();renderBody()}break;
+    case 'delitem':r.items=r.items.filter(i=>i!==it);save();renderBody();break;
+    case 'print':try{window.print()}catch(err){toast('Drucken hier nicht möglich')}break;
+    case 'wa':window.open('https://wa.me/?text='+encodeURIComponent(textSummary(S())),'_blank');break;
+    case 'copy':navigator.clipboard.writeText(textSummary(S())).then(()=>toast('Text kopiert'),()=>toast('Kopieren nicht möglich'));break;
+    case 'clrsig':delete S().sig[v];save();renderBody();break;
+    case 'export':{const bl=new Blob([JSON.stringify(db,null,1)],{type:'application/json'});const u=URL.createObjectURL(bl);const l=document.createElement('a');l.href=u;l.download='nitro-besichtigungen-'+today()+'.json';l.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}break;
+  }
+});
+function updItem(el,it){el.querySelector('[data-iv]').textContent=fmt(iVol(it))+' m³';save();updBar()}
+
+app.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.id==='filter'){st.filter=t.value;const pos=t.selectionStart;render();const f=$('#filter');f.focus();f.setSelectionRange(pos,pos);return}
+  if(t.id==='q'){st.q=t.value;st.sel=0;renderSugg();return}
+  if(t.id==='rname'){R().name=t.value;const e2=document.querySelector(`.room.on .rn`);if(e2)e2.textContent=t.value;save();return}
+  if(t.dataset.p){const s=S();setP(s,t.dataset.p,t.type==='checkbox'?t.checked:t.value);if(t.type==='checkbox')t.closest('.ck').classList.toggle('on',t.checked);
+    if(t.dataset.p==='kunde.name'){const h=$('.ttl h1');if(h)h.textContent=t.value||'Neue Besichtigung'}save();updBar(false);return}
+  const itEl=t.closest('[data-item]');
+  if(itEl&&t.dataset.f){const it=R().items.find(i=>i.id===itEl.dataset.item);const f=t.dataset.f;
+    it[f]=['l','b','h','qty'].includes(f)?t.value.replace(/[^\d.,]/g,''):t.value;
+    if(['l','b','h'].includes(f)){it.edited=true;learn(it)}
+    updItem(itEl,it)}
+});
+app.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.dataset.p&&t.tagName==='SELECT'){setP(S(),t.dataset.p,t.value);save();updBar(false)}
+  if(t.id==='importf'&&t.files[0]){const fr=new FileReader();fr.onload=()=>{try{const d=JSON.parse(fr.result);if(!Array.isArray(d.surveys))throw 0;
+    let n=0;d.surveys.forEach(s=>{if(!db.surveys.find(x=>x.id===s.id)){db.surveys.push(s);n++}});
+    (d.custom||[]).forEach(c=>{if(!db.custom.find(x=>x.n===c.n))db.custom.push(c)});db.counter=Math.max(db.counter||0,d.counter||0);
+    save();render();toast(n+' Besichtigung(en) importiert')}catch(err){toast('Datei nicht lesbar')}};fr.readAsText(t.files[0])}
+});
+app.addEventListener('keydown',e=>{
+  if(e.target.id!=='q')return;const n=(st.sugRes||[]).length;
+  if(e.key==='ArrowDown'){e.preventDefault();st.sel=Math.min(n,st.sel+1);renderSugg()}
+  else if(e.key==='ArrowUp'){e.preventDefault();st.sel=Math.max(0,st.sel-1);renderSugg()}
+  else if(e.key==='Enter'){e.preventDefault();if(!st.q.trim())return;if(st.sel<n)addItem(st.sugRes[st.sel]);else addCustom(st.q)}
+  else if(e.key==='Escape'){st.q='';e.target.value='';renderSugg()}
+});
+document.addEventListener('click',e=>{if(!e.target.closest('.search')&&st.q&&$('#sugg')){$('#sugg').innerHTML=''}});
+document.addEventListener('focusin',e=>{if(e.target.id==='q'&&st.q)renderSugg()});
+// Felder beim Antippen komplett markieren (schneller überschreiben)
+document.addEventListener('focusin',e=>{const t=e.target;if(t.matches('.dims input,.qty input'))setTimeout(()=>t.select(),0)});
+
+render();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
