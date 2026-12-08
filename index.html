@@ -381,7 +381,8 @@ const STORE='nitro_besichtigung_v1';
 let db=(()=>{try{return JSON.parse(localStorage.getItem(STORE))||null}catch(e){return null}})()||{surveys:[],counter:0,custom:[]};
 db.custom=db.custom||[];
 let saveT;
-function save(){const s=S();if(s)s.updated=Date.now();clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(STORE,JSON.stringify(db))}catch(e){toast('Speichern fehlgeschlagen – Speicher voll?')}},250)}
+function persist(){try{localStorage.setItem(STORE,JSON.stringify(db))}catch(e){toast('Speichern fehlgeschlagen – Speicher voll?')}}
+function save(){const s=S();if(s){s.updated=Date.now();markDirty(s.id)}clearTimeout(saveT);saveT=setTimeout(persist,250);schedSync()}
 window.addEventListener('pagehide',()=>{try{localStorage.setItem(STORE,JSON.stringify(db))}catch(e){}});
 
 /* ===================== Zustand ===================== */
@@ -391,7 +392,7 @@ const R=()=>{const s=S();return s&&(s.rooms.find(r=>r.id===st.room)||s.rooms[0])
 const mkRoom=(name)=>{const t=ROOM_TYPES.find(x=>x[0]===name);return {id:uid(),name,type:t?t[1]:'all',items:[]}};
 
 function newSurvey(){
-  db.counter=(db.counter||0)+1;
+  const yr=String(new Date().getFullYear());db.counter=Math.max(db.counter||0,...db.surveys.filter(x=>String(x.nr||'').startsWith('BP'+yr+'-')).map(x=>parseInt(x.nr.split('-')[1])||0))+1;
   const s={id:uid(),nr:'BP'+new Date().getFullYear()+'-'+String(db.counter).padStart(3,'0'),created:Date.now(),updated:Date.now(),
     kunde:{},besichtigung:{art:'Vor Ort',datum:today()},termin:{},auszug:{etage:'EG',aufzug:'Kein Aufzug'},einzug:{etage:'EG',aufzug:'Kein Aufzug'},strecke:{},ext:{},notes:'',sig:{},
     rooms:['Wohnzimmer','Schlafzimmer','Küche','Bad','Flur','Keller'].map(mkRoom)};
@@ -494,7 +495,7 @@ function hHome(){
   const f=norm(st.filter);
   const list=db.surveys.filter(s=>!f||norm([s.kunde.name,s.nr,s.auszug.ort,s.einzug.ort,s.auszug.strasse].join(' ')).includes(f));
   return `<div class="top"><div class="toprow"><div class="logo"><b>NITRO</b><span>UMZUG</span></div>
-    <div class="ttl"><h1>Besichtigungen</h1><small>${db.surveys.length} gespeichert · Daten bleiben auf diesem Gerät</small></div>
+    <div class="ttl"><h1>Besichtigungen</h1><small>${db.surveys.length} gespeichert · <span id="syncSt" data-a="sync" style="cursor:pointer;text-decoration:underline dotted">${syncTxt()}</span></small></div>
     <button class="hbtn red" data-a="new">+ Neue Besichtigung</button></div><div style="height:12px"></div></div>
   <div class="wrap">
     <div class="homehead"><input id="filter" placeholder="Suchen: Kunde, Ort, Nummer …" value="${esc(st.filter)}">
@@ -697,7 +698,7 @@ app.addEventListener('click',e=>{
     case 'new':newSurvey();break;
     case 'home':st.view='home';st.id=null;render();break;
     case 'open':if(e.target.closest('[data-a="delsurvey"]'))return;{const s=db.surveys.find(x=>x.id===v);st={...st,view:'survey',id:v,tab:'inv',room:s.rooms[0]&&s.rooms[0].id,q:''};render()}break;
-    case 'delsurvey':e.stopPropagation();ask('Diese Besichtigung wirklich löschen?').then(ok=>{if(ok){db.surveys=db.surveys.filter(x=>x.id!==v);save();render()}});break;
+    case 'delsurvey':e.stopPropagation();ask('Diese Besichtigung wirklich löschen?').then(ok=>{if(ok){db.surveys=db.surveys.filter(x=>x.id!==v);markDel(v);save();render()}});break;
     case 'tab':st.tab=v;st.addRoom=false;render();scrollTo(0,0);break;
     case 'room':st.room=v;st.q='';renderBody();break;
     case 'toggleroom':st.addRoom=!st.addRoom;renderBody();break;
@@ -720,6 +721,7 @@ app.addEventListener('click',e=>{
     case 'wa':window.open('https://wa.me/?text='+encodeURIComponent(textSummary(S())),'_blank');break;
     case 'copy':navigator.clipboard.writeText(textSummary(S())).then(()=>toast('Text kopiert'),()=>toast('Kopieren nicht möglich'));break;
     case 'clrsig':delete S().sig[v];save();renderBody();break;
+    case 'sync':syncTap();break;
     case 'export':{const bl=new Blob([JSON.stringify(db,null,1)],{type:'application/json'});const u=URL.createObjectURL(bl);const l=document.createElement('a');l.href=u;l.download='nitro-besichtigungen-'+today()+'.json';l.click();setTimeout(()=>URL.revokeObjectURL(u),2000)}break;
   }
 });
@@ -745,7 +747,7 @@ app.addEventListener('change',e=>{
     Promise.all(fs.map(shrink)).then(r=>{r.filter(Boolean).forEach(x=>g.d.fotos.push(x));save();renderBody()});return}
   if(t.dataset.p&&t.tagName==='SELECT'){setP(S(),t.dataset.p,t.value);save();updBar(false)}
   if(t.id==='importf'&&t.files[0]){const fr=new FileReader();fr.onload=()=>{try{const d=JSON.parse(fr.result);if(!Array.isArray(d.surveys))throw 0;
-    let n=0;d.surveys.forEach(s=>{if(!db.surveys.find(x=>x.id===s.id)){db.surveys.push(s);n++}});
+    let n=0;d.surveys.forEach(s=>{if(!db.surveys.find(x=>x.id===s.id)){db.surveys.push(s);markDirty(s.id);n++}});
     (d.custom||[]).forEach(c=>{if(!db.custom.find(x=>x.n===c.n))db.custom.push(c)});db.counter=Math.max(db.counter||0,d.counter||0);
     save();render();toast(n+' Besichtigung(en) importiert')}catch(err){toast('Datei nicht lesbar')}};fr.readAsText(t.files[0])}
 });
@@ -761,7 +763,76 @@ document.addEventListener('focusin',e=>{if(e.target.id==='q'&&st.q)renderSugg()}
 // Felder beim Antippen komplett markieren (schneller überschreiben)
 document.addEventListener('focusin',e=>{const t=e.target;if(t.matches('.dims input,.qty input'))setTimeout(()=>t.select(),0)});
 
-render();
+/* ===================== Sync über GitHub (nitro-zettel-daten) ===================== */
+const SDIR='besichtigung';
+const lsJ=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const SY={known:lsJ('nb_known',{}),dirty:new Set(lsJ('nb_dirty',[])),del:new Set(lsJ('nb_del',[])),cjson:lsJ('nb_cjson',''),busy:false,again:false,state:'',msg:'',at:null,t:null};
+function syPersist(){try{localStorage.setItem('nb_known',JSON.stringify(SY.known));localStorage.setItem('nb_dirty',JSON.stringify([...SY.dirty]));localStorage.setItem('nb_del',JSON.stringify([...SY.del]));localStorage.setItem('nb_cjson',JSON.stringify(SY.cjson))}catch(e){}}
+function markDirty(id){SY.dirty.add(id);syPersist()}
+function markDel(id){SY.dirty.delete(id);SY.del.add(id);syPersist()}
+function scfg(){const c=lsJ('nz_cfg',null);return c&&c.token?{owner:c.owner||'Derg83',repo:c.repo||'nitro-zettel-daten',token:c.token}:null}
+function syncTxt(){if(!scfg())return'☁︎ Sync einrichten';const hm=SY.at?SY.at.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'';
+  return SY.state==='busy'?'☁︎ synchronisiert …':SY.state==='err'?'⚠︎ Sync-Fehler: '+SY.msg+' (tippen)':SY.dirty.size||SY.del.size?'☁︎ '+(SY.dirty.size+SY.del.size)+' Änderung(en) warten':SY.at?'☁︎ synchron · '+hm:'☁︎ verbunden'}
+function setSt(state,msg){SY.state=state;SY.msg=msg||'';const e=$('#syncSt');if(e)e.textContent=syncTxt()}
+const b64e=str=>{const b=new TextEncoder().encode(str);let x='';for(let i=0;i<b.length;i+=0x8000)x+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(x)};
+async function gh(path,opt={},raw){const c=scfg();
+  const r=await fetch(`https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}/contents/${path}${opt.method?'':(path.includes('?')?'&':'?')+'t='+Date.now()}`,
+    {cache:'no-store',...opt,headers:{Authorization:'Bearer '+c.token,Accept:raw?'application/vnd.github.raw':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})}});
+  if(r.status===404)return null;
+  if(r.status===401||r.status===403)throw new Error('GitHub-Schlüssel ungültig');
+  if(r.status===409||r.status===422){const e=new Error('Konflikt');e.conflict=1;throw e}
+  if(!r.ok)throw new Error('GitHub '+r.status);
+  return raw?JSON.parse(await r.text()):r.json()}
+async function ghPut(name,obj,sha,msg){const j=await gh(`${SDIR}/${name}.json`,{method:'PUT',body:JSON.stringify({message:msg,content:b64e(JSON.stringify(obj)),...(sha?{sha}:{})})});return j.content.sha}
+function schedSync(){clearTimeout(SY.t);if(scfg())SY.t=setTimeout(sync,2500)}
+async function sync(){
+  if(!scfg()){setSt('');return}
+  if(SY.busy){SY.again=true;return}SY.busy=true;setSt('busy');
+  clearTimeout(saveT);persist();
+  let changed=false,curChanged=false;
+  try{
+    const list=(await gh(SDIR))||[];const remote={};
+    list.forEach(f=>{if(f.type==='file'&&f.name.endsWith('.json'))remote[f.name.slice(0,-5)]=f.sha});
+    // gelöschte Besichtigungen auch online löschen
+    for(const id of [...SY.del]){if(remote[id])await gh(`${SDIR}/${id}.json`,{method:'DELETE',body:JSON.stringify({message:'Besichtigung gelöscht',sha:remote[id]})});delete remote[id];delete SY.known[id];SY.del.delete(id)}
+    // eigene Gegenstände (Autovervollständigung)
+    if(remote._custom&&SY.known._custom!==remote._custom){const r=await gh(`${SDIR}/_custom.json`,{},1);
+      (r&&r.custom||[]).forEach(c=>{if(!db.custom.find(x=>x.n===c.n)){db.custom.push(c);changed=true}});SY.known._custom=remote._custom}
+    // online → Gerät
+    for(const [id,sha] of Object.entries(remote)){if(id==='_custom'||SY.known[id]===sha)continue;
+      const r=await gh(`${SDIR}/${id}.json`,{},1);if(!r||!r.id)continue;const i=db.surveys.findIndex(x=>x.id===id);
+      if(i<0){db.surveys.push(r);changed=true}
+      else if((r.updated||0)>(db.surveys[i].updated||0)){db.surveys[i]=r;SY.dirty.delete(id);changed=true;if(st.id===id)curChanged=true}
+      else if((r.updated||0)<(db.surveys[i].updated||0))SY.dirty.add(id);
+      SY.known[id]=sha}
+    // auf anderem Gerät gelöscht / noch nie hochgeladen
+    for(const x of [...db.surveys]){if(remote[x.id])continue;
+      if(SY.known[x.id]&&!SY.dirty.has(x.id)){db.surveys=db.surveys.filter(y=>y!==x);delete SY.known[x.id];changed=true;if(st.id===x.id){st.view='home';st.id=null;curChanged=true}}
+      else SY.dirty.add(x.id)}
+    // Gerät → online
+    for(const id of [...SY.dirty]){const x=db.surveys.find(y=>y.id===id);if(!x){SY.dirty.delete(id);continue}
+      try{SY.known[id]=await ghPut(id,x,remote[id],'Besichtigung '+(x.nr||'')+' '+(x.kunde&&x.kunde.name||''));SY.dirty.delete(id)}catch(e){if(e.conflict)SY.again=true;else throw e}}
+    const cj=JSON.stringify(db.custom);if(cj!==SY.cjson&&db.custom.length){try{SY.known._custom=await ghPut('_custom',{custom:db.custom},remote._custom,'Besichtigung: eigene Gegenstände');SY.cjson=cj}catch(e){if(e.conflict){delete SY.known._custom;SY.again=true}else throw e}}
+    SY.at=new Date();setSt('ok');
+  }catch(e){setSt('err',e.message)}
+  finally{
+    syPersist();
+    if(changed){db.surveys.sort((a,b)=>(b.created||0)-(a.created||0));persist();
+      if(st.view==='home'){const f=document.activeElement&&document.activeElement.id==='filter';render();if(f){const x=$('#filter');x.focus();x.setSelectionRange(x.value.length,x.value.length)}}
+      else if(curChanged){render();toast('Auf einem anderen Gerät geändert – aktualisiert')}}
+    SY.busy=false;setSt(SY.state,SY.msg);
+    if(SY.again){SY.again=false;setTimeout(sync,800)}}
+}
+function syncTap(){
+  if(scfg()&&SY.state!=='err'){sync();return}
+  ask('GitHub-Schlüssel eingeben (derselbe wie in der Zettel-App):',true).then(t=>{t=(t||'').trim();if(!t)return;
+    const c=lsJ('nz_cfg',{})||{};try{localStorage.setItem('nz_cfg',JSON.stringify({...c,owner:c.owner||'Derg83',repo:c.repo||'nitro-zettel-daten',token:t}))}catch(e){}
+    setSt('');sync()})}
+setInterval(()=>{if(document.visibilityState==='visible')sync()},20000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync();else{clearTimeout(saveT);persist()}});
+window.addEventListener('online',()=>sync());
+
+render();sync();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
