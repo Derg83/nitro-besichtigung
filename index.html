@@ -770,7 +770,8 @@ const SY={known:lsJ('nb_known',{}),dirty:new Set(lsJ('nb_dirty',[])),del:new Set
 function syPersist(){try{localStorage.setItem('nb_known',JSON.stringify(SY.known));localStorage.setItem('nb_dirty',JSON.stringify([...SY.dirty]));localStorage.setItem('nb_del',JSON.stringify([...SY.del]));localStorage.setItem('nb_cjson',JSON.stringify(SY.cjson))}catch(e){}}
 function markDirty(id){SY.dirty.add(id);syPersist()}
 function markDel(id){SY.dirty.delete(id);SY.del.add(id);syPersist()}
-function scfg(){const c=lsJ('nz_cfg',null);return c&&c.token?{owner:c.owner||'Derg83',repo:c.repo||'nitro-zettel-daten',token:c.token}:null}
+const cleanTok=t=>{t=String(t||'');const m=t.match(/(github_pat_|gh[pousr]_)[A-Za-z0-9_]+/);return m?m[0]:t.replace(/[^A-Za-z0-9_]/g,'')};
+function scfg(){const c=lsJ('nz_cfg',null);const t=c&&cleanTok(c.token);return t?{owner:c.owner||'Derg83',repo:c.repo||'nitro-zettel-daten',token:t}:null}
 function syncTxt(){if(!scfg())return'☁︎ Sync einrichten';const hm=SY.at?SY.at.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):'';
   return SY.state==='busy'?'☁︎ synchronisiert …':SY.state==='err'?'⚠︎ Sync-Fehler: '+SY.msg+' (tippen)':SY.dirty.size||SY.del.size?'☁︎ '+(SY.dirty.size+SY.del.size)+' Änderung(en) warten':SY.at?'☁︎ synchron · '+hm:'☁︎ verbunden'}
 function setSt(state,msg){SY.state=state;SY.msg=msg||'';const e=$('#syncSt');if(e)e.textContent=syncTxt()}
@@ -825,7 +826,7 @@ async function sync(){
 }
 function syncTap(){
   if(scfg()&&SY.state!=='err'){sync();return}
-  ask('GitHub-Schlüssel eingeben (derselbe wie in der Zettel-App):',true).then(t=>{t=(t||'').trim();if(!t)return;
+  ask('GitHub-Schlüssel eingeben (derselbe wie in der Zettel-App):',true).then(t=>{t=cleanTok(t);if(!t)return;
     const c=lsJ('nz_cfg',{})||{};try{localStorage.setItem('nz_cfg',JSON.stringify({...c,owner:c.owner||'Derg83',repo:c.repo||'nitro-zettel-daten',token:t}))}catch(e){}
     setSt('');sync()})}
 setInterval(()=>{if(document.visibilityState==='visible')sync()},20000);
