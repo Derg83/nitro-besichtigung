@@ -776,14 +776,14 @@ function syncTxt(){if(!scfg())return'☁︎ Sync einrichten';const hm=SY.at?SY.a
   return SY.state==='busy'?'☁︎ synchronisiert …':SY.state==='err'?'⚠︎ Sync-Fehler: '+SY.msg+' (tippen)':SY.dirty.size||SY.del.size?'☁︎ '+(SY.dirty.size+SY.del.size)+' Änderung(en) warten':SY.at?'☁︎ synchron · '+hm:'☁︎ verbunden'}
 function setSt(state,msg){SY.state=state;SY.msg=msg||'';const e=$('#syncSt');if(e)e.textContent=syncTxt()}
 const b64e=str=>{const b=new TextEncoder().encode(str);let x='';for(let i=0;i<b.length;i+=0x8000)x+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));return btoa(x)};
-async function gh(path,opt={},raw){const c=scfg();
-  const r=await fetch(`https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}/contents/${path}${opt.method?'':(path.includes('?')?'&':'?')+'t='+Date.now()}`,
-    {cache:'no-store',...opt,headers:{Authorization:'Bearer '+c.token,Accept:raw?'application/vnd.github.raw':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})}});
+async function gh(path,opt={},raw){const c=scfg();let r;
+  try{r=await fetch(`https://api.github.com/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}/contents/${path}${opt.method?'':(path.includes('?')?'&':'?')+'t='+Date.now()}`,
+    {cache:'no-store',...opt,headers:{Authorization:'Bearer '+c.token,Accept:raw?'application/vnd.github.raw':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opt.body?{'Content-Type':'application/json'}:{})}})}catch(e){throw new Error((opt.method||'GET')+' '+path.split('/').pop().slice(0,12)+': '+(e.message||e)+' [Schlüssel '+c.token.length+' Zeichen]')}
   if(r.status===404)return null;
   if(r.status===401||r.status===403)throw new Error('GitHub-Schlüssel ungültig');
   if(r.status===409||r.status===422){const e=new Error('Konflikt');e.conflict=1;throw e}
   if(!r.ok)throw new Error('GitHub '+r.status);
-  return raw?JSON.parse(await r.text()):r.json()}
+  const tx=await r.text();try{return JSON.parse(tx)}catch(e){throw new Error((opt.method||'GET')+' '+path.split('/').pop().slice(0,12)+': Antwort '+r.status+' ist kein JSON ('+tx.slice(0,40)+')')}}
 async function ghPut(name,obj,sha,msg){const j=await gh(`${SDIR}/${name}.json`,{method:'PUT',body:JSON.stringify({message:msg,content:b64e(JSON.stringify(obj)),...(sha?{sha}:{})})});return j.content.sha}
 function schedSync(){clearTimeout(SY.t);if(scfg())SY.t=setTimeout(sync,2500)}
 async function sync(){
