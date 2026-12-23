@@ -182,6 +182,11 @@ input:focus,select:focus,textarea:focus{border-color:var(--p3);box-shadow:0 0 0 
 .small{font-size:12px;color:var(--mut)}
 
 .modal{position:fixed;inset:0;background:rgba(30,21,39,.45);z-index:100;display:grid;place-items:center;padding:20px}.mbox{background:#fff;border-radius:16px;padding:22px;max-width:420px;width:100%;box-shadow:0 20px 60px rgba(0,0,0,.3)}.mbox p{margin:0 0 14px;font-weight:700;font-size:17px}.mbox .mb{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+.leadbtn{background:#FBECF5;color:#8F2F6D;border:1.5px solid #C2569B}.leadbtn b{background:#C2569B;color:#fff;border-radius:10px;padding:1px 7px;font-size:12px;margin-left:4px}
+.lmodal .mbox{max-width:520px}.llist{max-height:60vh;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.lrow{display:block;width:100%;text-align:left;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}
+.lrow b{display:block;font-size:17px;color:var(--p)}.lrow small{display:block;color:var(--mut);font-size:14px;margin-top:2px}.lrow small.da{color:var(--red);font-weight:700}
+.linfo{margin-top:12px;background:#FBECF5;border-radius:10px;padding:10px 12px;font-size:14px;color:#8F2F6D}
 .dmgbtn{color:var(--red);font-weight:700;border:1.5px solid #F3C4CB;background:#FFF5F6;padding:10px 12px;border-radius:10px;font-size:14px;white-space:nowrap}
 .dmgbtn.on{background:var(--red);color:#fff;border-color:var(--red)}
 .item.hasdmg{border-left-color:var(--red)}
@@ -500,6 +505,7 @@ function hHome(){
     <button class="hbtn red" data-a="new">+ Neue Besichtigung</button></div><div style="height:12px"></div></div>
   <div class="wrap">
     <div class="homehead"><input id="filter" placeholder="Suchen: Kunde, Ort, Nummer …" value="${esc(st.filter)}">
+      ${leadBtn('Lead aus Besichtigung')}
       <button class="btn ghost sm" data-a="export">⬇︎ Backup</button>
       <label class="btn ghost sm" style="cursor:pointer">⬆︎ Import<input type="file" accept=".json" id="importf" class="hide"></label></div>
     ${list.length?`<div class="grid">${list.map(s=>{const t=totals(s);return `<div class="scard" data-a="open" data-v="${s.id}">
@@ -578,7 +584,8 @@ function hDetails(s){
   return `<div class="form">
   <div class="panel"><h2>Kunde</h2><div class="fg">
     ${fi(s,'kunde.name','Name',{w:1,ph:'Vor- und Nachname'})}${fi(s,'kunde.tel','Telefon',{t:'tel'})}${fi(s,'kunde.email','E-Mail',{t:'email'})}
-  </div></div>
+  </div><div style="margin-top:12px">${leadBtn('Lead aus Besichtigung wählen')}</div>
+  ${s.lead?`<div class="linfo"><b>Lead übernommen: ${esc(s.lead.name)}</b>${s.lead.notiz?`<br>Interne Notiz (nicht im Protokoll): ${esc(s.lead.notiz)}`:''}</div>`:''}</div>
   <div class="panel"><h2>Termine</h2><div class="fg">
     ${fi(s,'besichtigung.datum','Besichtigung am',{t:'date'})}${fi(s,'besichtigung.art','Art der Besichtigung',{sel:['Vor Ort','Videocall']})}
     ${fi(s,'termin.datum','Wunsch-Umzugstermin',{t:'date'})}${fi(s,'strecke.km','Entfernung (km)',{im:'decimal'})}
@@ -668,6 +675,57 @@ function ask(msg,input){return new Promise(res=>{const m=document.createElement(
 function toast(m){const e=document.createElement('div');e.className='toast';e.textContent=m;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)}
 
 
+/* ===================== Leads aus dem Cockpit: nur Status „Besichtigung“, nur lesen ===================== */
+let leads=(()=>{try{return JSON.parse(localStorage.getItem('nz_leads'))||[]}catch(e){return[]}})();
+const leadBtn=t=>`<button class="btn sm leadbtn" data-a="lead">${t} <b data-leadn>${leads.length}</b></button>`;
+async function loadLeads(){
+  if(!scfg())return;const d=await gh('data/leads.json',{},1);if(!d)return;
+  leads=Object.values(d.leads||{}).filter(l=>l&&l.status==='besichtigung'&&!l.geloescht).sort((a,b)=>(a.datum||'9').localeCompare(b.datum||'9'));
+  try{localStorage.setItem('nz_leads',JSON.stringify(leads))}catch(e){}
+  document.querySelectorAll('[data-leadn]').forEach(e=>e.textContent=leads.length);
+}
+function lAdr(o){o=o||{};let str=(o.str||'').trim().replace(/^keine .*angegeben$/i,''),ort=(o.ort||'').trim();const m=/^(.+),\s*(\d{5}\s+.+)$/.exec(ort);if(m){if(!str)str=m[1];ort=m[2]}return{str,ort}}
+const lStadt=o=>lAdr(o).ort.replace(/^\d{5}\s+/,'');
+function lEtage(e){e=String(e||'').trim();if(!e)return'';if(ETAGEN.includes(e))return e;const m=/^(\d+)/.exec(e);
+  if(m)return +m[1]===0?'EG':+m[1]>=6?'6. OG+':m[1]+'. OG';return ETAGEN.find(x=>norm(x)===norm(e))||''}
+function leadWerte(l){
+  const w={'kunde.name':l.name||'','kunde.tel':l.tel||'','kunde.email':l.mail||''},notes=[];
+  if(/^\d{4}-\d\d-\d\d$/.test(l.datum||''))w['termin.datum']=l.datum;
+  if(num(l.km))w['strecke.km']=fmt(l.km,1);
+  [['auszug',l.von,'Auszug'],['einzug',l.nach,'Einzug']].forEach(([k,o,t])=>{o=o||{};const a=lAdr(o),z=String(o.zimmer||'');
+    if(a.str)w[k+'.strasse']=a.str;if(a.ort)w[k+'.ort']=a.ort;
+    const et=lEtage(o.etage);if(et)w[k+'.etage']=et;if(o.etage&&(!et||/\+/.test(o.etage)&&et!=='6. OG+'))notes.push(`Etage ${t} laut Anfrage: ${o.etage}`);
+    if(/^ja/i.test(o.aufzug||''))w[k+'.aufzug']='Personenaufzug';else if(/^nein/i.test(o.aufzug||''))w[k+'.aufzug']='Kein Aufzug';
+    const fl=/(\d+(?:[.,]\d+)?)\s*m²/.exec(o.flaeche||'')||/(\d+(?:[.,]\d+)?)\s*m²/.exec(z);if(fl)w[k+'.flaeche']=fl[1];
+    const zi=/^(\d+(?:\s*[-–]\s*\d+)?\+?)\s*(?:Zimmer.*)?$/.exec(z);if(zi)w[k+'.zimmer']=zi[1]});
+  const rest=[];(l.extras||[]).forEach(x=>{const e=/einpack/i.test(x)?'einpacken':/karton/i.test(x)?'kartons':/küche/i.test(x)?'kueche':/schwer|klavier|tresor/i.test(x)?'schwer':'';
+    if(e)w['ext.'+e]=true;else if(!/^aufzug/i.test(x))rest.push(x)});
+  if(rest.length)notes.push('Laut Anfrage: '+rest.join(', '));if(l.info)notes.push(l.info);
+  if(notes.length)w.notes=notes.join('\n');return w}
+function applyLead(s,l){
+  const leer={'auszug.etage':'EG','einzug.etage':'EG','auszug.aufzug':'Kein Aufzug','einzug.aufzug':'Kein Aufzug'};
+  // Werte vom vorher gewählten Lead entfernen, eigene Eingaben behalten
+  Object.entries(s.lead&&s.lead.werte||{}).forEach(([p,v])=>{if(getP(s,p)===v)setP(s,p,leer[p]||(p.startsWith('ext.')?false:''))});
+  const w=leadWerte(l);if(s.notes&&s.notes.trim())delete w.notes;
+  Object.entries(w).forEach(([p,v])=>setP(s,p,v));
+  s.lead={id:l.id,name:l.name||'Ohne Namen',kd_nr:l.kd_nr||'',notiz:l.notiz||'',werte:w};save();render();toast('Lead übernommen')}
+function leadDlg(){
+  const m=document.createElement('div');m.className='modal lmodal';let laedt=!!scfg(),err='';
+  const draw=()=>{m.innerHTML=`<div class="mbox" role="dialog" aria-label="Lead wählen"><p>Leads auf Besichtigung</p><div class="llist">${leads.length?leads.map((l,i)=>{
+      const da=db.surveys.find(x=>x.lead&&x.lead.id===l.id&&x.id!==st.id),a=lStadt(l.von),b=lStadt(l.nach);
+      return `<button class="lrow" data-l="${i}"><b>${esc(l.name||'Ohne Namen')}</b><small>${esc([a&&b&&a!==b?a+' → '+b:a||b,/^\d{4}-\d\d-\d\d$/.test(l.datum||'')?'Umzug '+dDE(l.datum):''].filter(Boolean).join(' · '))}</small>${l.notiz?`<small>${esc(l.notiz)}</small>`:''}${da?`<small class="da">Schon angelegt: ${esc(da.nr)}</small>`:''}</button>`}).join('')
+    :`<div class="small" style="font-size:15px">${laedt?'Einen Moment …':!scfg()?'Erst Sync einrichten (Übersicht oben antippen).':err||'Gerade steht kein Lead auf „Besichtigung“. Stell den Status im Cockpit um, dann erscheint er hier.'}</div>`}</div>
+    ${leads.length&&(laedt||err)?`<div class="small" style="margin-top:8px">${laedt?'Wird aktualisiert …':'Offline: letzter geladener Stand.'}</div>`:''}
+    <div class="mb"><button class="btn ghost" data-r="0">Schließen</button></div></div>`};
+  m.onclick=e=>{const b=e.target.closest('[data-l]');if(!b){if(e.target===m||e.target.closest('[data-r]'))m.remove();return}
+    const l=leads[+b.dataset.l];m.remove();if(!l)return;
+    if(st.view==='home'){const da=db.surveys.find(x=>x.lead&&x.lead.id===l.id);
+      if(da){st={...st,view:'survey',id:da.id,tab:'details',room:da.rooms[0]&&da.rooms[0].id,q:''};render();return}newSurvey()}
+    const s=S();if(s)applyLead(s,l)};
+  draw();document.body.appendChild(m);
+  loadLeads().catch(()=>{err='Leads konnten nicht geladen werden. Prüf die Internetverbindung.'}).then(()=>{laedt=false;if(m.isConnected)draw()});
+}
+
 /* ===================== Schadensprotokoll ===================== */
 const DARTEN=['Kratzer','Delle','Riss','Bruch / Glasbruch','Fleck','Abplatzung','Wackelig / locker','Teil fehlt','Wasserschaden','Sonstiges'];
 const newDmg=()=>({id:uid(),objekt:'',arten:[],stelle:'',text:'',fotos:[]});
@@ -697,6 +755,7 @@ app.addEventListener('click',e=>{
   const itEl=b.closest('[data-item]');const r=R();const it=itEl&&r?r.items.find(i=>i.id===itEl.dataset.item):null;
   switch(a){
     case 'new':newSurvey();break;
+    case 'lead':leadDlg();break;
     case 'home':st.view='home';st.id=null;render();break;
     case 'open':if(e.target.closest('[data-a="delsurvey"]'))return;{const s=db.surveys.find(x=>x.id===v);st={...st,view:'survey',id:v,tab:'inv',room:s.rooms[0]&&s.rooms[0].id,q:''};render()}break;
     case 'delsurvey':e.stopPropagation();ask('Diese Besichtigung wirklich löschen?').then(ok=>{if(ok){db.surveys=db.surveys.filter(x=>x.id!==v);markDel(v);save();render()}});break;
@@ -831,10 +890,10 @@ function syncTap(){
     const c=lsJ('nz_cfg',{})||{};try{localStorage.setItem('nz_cfg',JSON.stringify({...c,owner:c.owner||'Derg83',repo:c.repo||'nitro-zettel-daten',token:t}))}catch(e){}
     setSt('');sync()})}
 setInterval(()=>{if(document.visibilityState==='visible')sync()},20000);
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync();else{clearTimeout(saveT);persist()}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){sync();loadLeads().catch(()=>{})}else{clearTimeout(saveT);persist()}});
 window.addEventListener('online',()=>sync());
 
-render();sync();
+render();sync();loadLeads().catch(()=>{});   // Leads vorladen, damit die Auswahl auch offline geht
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
